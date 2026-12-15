@@ -4,10 +4,17 @@ extension JwqywxApplication {
     public func getGeneralElectiveCourses(term: String, classCode: String, grade: Int, campus: String) async throws -> [GeneralElectiveCourse] {
         guard let authId = authorizationId, let stuNum = studentNumber else { throw CCZUError.notLoggedIn }
         let url = CCZUConstants.Jwqywx.generalElectiveCoursesURL
+
+        // xbdm（学生类别代码）为 kxkc_gx 必需参数，缺失时服务端返回空列表
+        let basicInfo = try await getStudentBasicInfo()
+        guard let basic = basicInfo.message.first else { throw CCZUError.missingData(CCZUConstants.Jwqywx.noBasicInfoMessage) }
+        let genderCode = basic.genderCode
+
         let body: [String: Any] = [
             "xq": term,
             "bh": classCode,
             "nj": grade,
+            "xbdm": genderCode,
             "bmmc": campus,
             "xh": stuNum,
             "yhid": authId
@@ -20,7 +27,7 @@ extension JwqywxApplication {
 
         // 尝试请求实际已选人数并合并（接口：yxk_xk_xkrs_gx），如果失败则返回原始数据
         do {
-            let actuals = try await getGeneralElectiveActualSelectedCounts(term: term, classCode: classCode, grade: grade, campus: campus)
+            let actuals = try await getGeneralElectiveActualSelectedCounts(term: term, classCode: classCode, grade: grade, campus: campus, genderCode: genderCode)
             let map = Dictionary(uniqueKeysWithValues: actuals.map { ($0.courseSerial, $0.selectedCount) })
             let merged: [GeneralElectiveCourse] = msg.message.map { course in
                 if let realSelected = map[course.courseSerial] {
@@ -59,13 +66,14 @@ extension JwqywxApplication {
     }
 
     /// 获取通识类课程的实际已选人数映射（来自 yxk_xk_xkrs_gx）
-    private func getGeneralElectiveActualSelectedCounts(term: String, classCode: String, grade: Int, campus: String) async throws -> [ActualSelectedCount] {
+    private func getGeneralElectiveActualSelectedCounts(term: String, classCode: String, grade: Int, campus: String, genderCode: String) async throws -> [ActualSelectedCount] {
         guard let authId = authorizationId, let stuNum = studentNumber else { throw CCZUError.notLoggedIn }
         let url = CCZUConstants.Jwqywx.generalElectiveActualCountsURL
         let body: [String: Any] = [
             "xq": term,
             "bh": classCode,
             "nj": grade,
+            "xbdm": genderCode,
             "bmmc": campus,
             "xh": stuNum,
             "yhid": authId

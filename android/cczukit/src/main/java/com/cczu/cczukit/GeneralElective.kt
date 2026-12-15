@@ -18,10 +18,16 @@ public suspend fun JwqywxApplication.getGeneralElectiveCourses(
     val authId = authorizationId ?: throw CCZUError.NotLoggedIn
     val stuNum = studentNumber ?: throw CCZUError.NotLoggedIn
 
+    // xbdm（学生类别代码）为 kxkc_gx 必需参数，缺失时服务端返回空列表
+    val basicInfo = getStudentBasicInfo()
+    val genderCode = basicInfo.message.firstOrNull()?.genderCode
+        ?: throw CCZUError.MissingData(CCZUConstants.Jwqywx.noBasicInfoMessage)
+
     val body: Map<String, Any?> = mapOf(
         "xq" to term,
         "bh" to classCode,
         "nj" to grade,
+        "xbdm" to genderCode,
         "bmmc" to campus,
         "xh" to stuNum,
         "yhid" to authId
@@ -37,7 +43,8 @@ public suspend fun JwqywxApplication.getGeneralElectiveCourses(
         term = term,
         classCode = classCode,
         grade = grade,
-        campus = campus
+        campus = campus,
+        genderCode = genderCode
     )
     val realCounts = actuals.associate { it.courseSerial to it.selectedCount }
     return msg.message.map { course ->
@@ -57,7 +64,8 @@ private suspend fun JwqywxApplication.getGeneralElectiveActualSelectedCounts(
     term: String,
     classCode: String,
     grade: Int,
-    campus: String
+    campus: String,
+    genderCode: String
 ): List<ActualSelectedCount> {
     val authId = authorizationId ?: throw CCZUError.NotLoggedIn
     val stuNum = studentNumber ?: throw CCZUError.NotLoggedIn
@@ -66,6 +74,7 @@ private suspend fun JwqywxApplication.getGeneralElectiveActualSelectedCounts(
         "xq" to term,
         "bh" to classCode,
         "nj" to grade,
+        "xbdm" to genderCode,
         "bmmc" to campus,
         "xh" to stuNum,
         "yhid" to authId
