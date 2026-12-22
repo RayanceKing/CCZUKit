@@ -56,7 +56,7 @@ public struct LibraryBuilding: Codable, Sendable, Equatable {
     }
 }
 
-public struct LibraryRoom: Codable, Sendable, Equatable {
+public struct LibraryRoom: Codable, Sendable, Equatable, Identifiable {
     public let id: Int
     public let name: String
     public let buildingId: Int?
