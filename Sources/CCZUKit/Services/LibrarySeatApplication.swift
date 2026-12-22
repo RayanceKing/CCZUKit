@@ -14,6 +14,23 @@ public final class LibrarySeatApplication {
         self.requestSigner = requestSigner
     }
 
+    /// 使用图书馆专用账号创建客户端。
+    ///
+    /// 该客户端拥有独立的 DefaultHTTPClient 和 Cookie 会话，不会读取或覆盖教务应用的账号。
+    public convenience init(credentials: LibrarySeatCredentials, requestSigner: LibrarySeatRequestSigner? = nil) {
+        self.init(
+            client: DefaultHTTPClient(username: credentials.username, password: credentials.password),
+            requestSigner: requestSigner
+        )
+    }
+
+    public convenience init(username: String, password: String, requestSigner: LibrarySeatRequestSigner? = nil) {
+        self.init(
+            credentials: LibrarySeatCredentials(username: username, password: password),
+            requestSigner: requestSigner
+        )
+    }
+
     @discardableResult
     public func login() async throws -> LibraryUser {
         let casToken = try await obtainCASToken()

@@ -1,5 +1,18 @@
 import Foundation
 
+/// 图书馆座位系统的独立登录凭据。
+///
+/// 图书馆账号可能与教务企业微信账号不同，因此不复用 Account 实例。
+public struct LibrarySeatCredentials: Sendable, Equatable {
+    public let username: String
+    public let password: String
+
+    public init(username: String, password: String) {
+        self.username = username
+        self.password = password
+    }
+}
+
 public struct LibraryAPIResponse<Value: Decodable & Sendable>: Decodable, Sendable {
     public let status: String
     public let data: Value
@@ -10,13 +23,20 @@ public struct LibraryAPIResponse<Value: Decodable & Sendable>: Decodable, Sendab
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        status = try container.decode(String.self, forKey: .status)
+        status = try Self.decodeString(container, forKey: .status)
         data = try container.decode(Value.self, forKey: .data)
-        message = try container.decode(String.self, forKey: .message)
-        code = try container.decode(String.self, forKey: .code)
-        guard status == "success", code == "0" else {
+        message = (try? Self.decodeString(container, forKey: .message)) ?? ""
+        code = (try? Self.decodeString(container, forKey: .code)) ?? "0"
+        guard status.lowercased() == "success" || status == "0" || code == "0" else {
             throw CCZUError.unknown(message.isEmpty ? "图书馆接口请求失败" : message)
         }
+    }
+
+    private static func decodeString(_ container: KeyedDecodingContainer<CodingKeys>, forKey key: CodingKeys) throws -> String {
+        if let value = try container.decodeIfPresent(String.self, forKey: key) { return value }
+        if let value = try container.decodeIfPresent(Int.self, forKey: key) { return String(value) }
+        if let value = try container.decodeIfPresent(Bool.self, forKey: key) { return value ? "true" : "false" }
+        throw DecodingError.valueNotFound(String.self, .init(codingPath: container.codingPath, debugDescription: "Missing \(key)"))
     }
 }
 

@@ -20,7 +20,7 @@ CCZUKit 是常州大学官方服务的 Swift 客户端库,提供了便捷的 API
 - ✅ **教师评价** - 获取可评价课程列表和提交评价
 - ✅ **课程选修** - 支持普通选课和通识类选修课抢课
 - ✅ **电费查询** - 实时查询宿舍电费情况
-- ✅ **图书馆选座** - CAS 登录、楼栋/房间/座位解析、预约查询与退选
+- ✅ **图书馆选座** - 独立 CAS 登录、请求签名、楼栋/房间/楼层/座位布局查询、时段查询、验证码、预约与取消
 - ✅ **类型安全** - 完整的 Swift 类型系统支持
 - ✅ **现代异步** - 基于 Swift Concurrency (async/await)
 - ✅ **跨平台** - 支持 iOS、macOS、watchOS、tvOS
@@ -225,30 +225,58 @@ if electricity.errcode == 0 {
 
 ### 图书馆选座
 
-图书馆系统使用独立的 CAS 登录和座位令牌。请求签名算法由座位系统前端动态提供，调用时通过 `requestSigner` 注入：
+图书馆座位系统（`http://zuowei.cczu.edu.cn`）使用独立的 CAS 登录与座位令牌，账号可能与教务企业微信不同。因此 `LibrarySeatApplication` 持有独立的 `DefaultHTTPClient` 与 Cookie 会话，不会读取或覆盖教务登录态。
+
+请求头 `X-request-id`、`X-request-date` 由 SDK 自动生成；`X-hmac-request-key` 签名算法由座位系统前端动态提供，需通过 `requestSigner` 注入：
 
 ```swift
-let client = DefaultHTTPClient(username: "你的学号", password: "你的密码")
-let library = LibrarySeatApplication(client: client) { url, requestID, requestDate in
+let library = LibrarySeatApplication(username: "你的学号", password: "你的密码") { url, requestID, requestDate in
     // 按座位系统当前前端实现生成 64 位十六进制 HMAC
     try makeLibraryHMAC(url: url, requestID: requestID, requestDate: requestDate)
 }
 
+// 1. CAS 登录，获取座位令牌（token / user）
 let user = try await library.login()
+
+// 2. 查询楼栋、房间、楼层
 let buildings = try await library.getBuildings()
+let rooms = try await library.getRooms()
+let floors = try await library.getFloors(buildingId: buildings[0].id)
+
+// 3. 查看房间座位布局与可选时段（分钟数，如 840 = 14:00）
+let layout = try await library.getRoomLayout(roomId: rooms[0].id, date: "2026-09-18", begin: 840)
+let startTimes = try await library.getStartTimes(seatId: 16761, date: "2026-09-18")
+let endTimes = try await library.getEndTimes(seatId: 16761, date: "2026-09-18", start: 840)
+
+// 4. 搜索指定房间与时间段内的座位
 let seats = try await library.searchSeats(
     roomId: 1,
     date: "2026-09-18",
     begin: 840,
     end: 900
 )
+
+// 5. 获取验证码图片（识别并提交后由验证码流程返回 authId）
+let captcha = try await library.getCaptcha()
+let imageData = captcha.imageData
+
+// 6. 预约座位；authId 不能由账号密码直接计算，须来自验证码流程
+let reservation = try await library.reserveSeat(
+    seatId: 16761,
+    date: "2026-09-18",
+    startTime: 840,
+    endTime: 900,
+    authId: "<验证码流程返回的 authId>"
+)
+
+// 7. 查询预约与取消
 let reservations = try await library.getReservations()
 if let reservation = reservations.first {
     _ = try await library.cancelReservation(id: reservation.id)
 }
 ```
 
-`reserveSeat` 还需要验证码流程返回的 `authId`，因为该字段不能从账号密码直接计算。
+`LibrarySeatApplication` 为 `@MainActor`，需在主线程上下文中调用。也可通过 `credentials: LibrarySeatCredentials` 或复用已有 `DefaultHTTPClient` 初始化。
 
 ### 选课（含批量分片与重试）
 
@@ -480,6 +508,62 @@ try await app.getBuildings(area: ElectricityArea) -> [Building]
 try await app.queryElectricity(area: ElectricityArea, building: Building, roomId: String) -> ElectricityResponse
 ```
 
+#### LibrarySeatApplication
+图书馆选座应用接口（`@MainActor`，仅 Swift 端实现）。
+
+```swift
+// 初始化（三选一）
+let library = LibrarySeatApplication(client: DefaultHTTPClient, requestSigner: LibrarySeatRequestSigner? = nil)
+let library = LibrarySeatApplication(credentials: LibrarySeatCredentials, requestSigner: LibrarySeatRequestSigner? = nil)
+let library = LibrarySeatApplication(username: String, password: String, requestSigner: LibrarySeatRequestSigner? = nil)
+
+// 状态
+library.token: String?        // 座位系统令牌
+library.user: LibraryUser?    // 当前登录用户（login 后填充）
+
+// 登录：CAS 认证 + /rest/ssoAuth + /rest/v2/user
+try await library.login() -> LibraryUser
+
+// 基础数据
+try await library.getBuildings() -> [LibraryBuilding]
+try await library.getRooms() -> [LibraryRoom]
+try await library.getFloors(buildingId: Int) -> [LibraryFloor]
+try await library.getRoomLayout(roomId: Int, date: String, begin: Int) -> LibraryRoomLayout
+
+// 座位与时段
+try await library.getStartTimes(seatId: Int, date: String) -> [LibrarySeatTime]
+try await library.getEndTimes(seatId: Int, date: String, start: Int) -> [LibrarySeatTime]
+try await library.searchSeats(roomId: Int, date: String, begin: Int, end: Int, batch: Int = 999, page: Int = 1) -> [LibrarySeat]
+
+// 验证码与预约
+try await library.getCaptcha() -> LibraryCaptcha
+try await library.reserveSeat(seatId: Int, date: String, startTime: Int, endTime: Int, authId: String) -> LibraryReservation
+try await library.getReservations() -> [LibraryReservation]
+try await library.cancelReservation(id: Int) -> LibraryCancelResult
+```
+
+`LibrarySeatRequestSigner` 签名：`@Sendable (_ url: URL, _ requestID: String, _ requestDate: String) throws -> String`，返回 `X-hmac-request-key` 值。
+
+底层 HTTP 接口（基址 `http://zuowei.cczu.edu.cn`，均需签名头；`token` 除登录与预约外通过 query 传递）：
+
+| 方法 | 路径 | 说明 | 对应公开方法 |
+|------|------|------|-------------|
+| GET | `rootSSOLogin?service=...` | CAS 统一认证，获取 `token` | `login()` |
+| POST | `/rest/ssoAuth` | CAS token 换取座位令牌 | `login()` |
+| GET | `/rest/v2/user` | 获取当前用户信息 | `login()` |
+| GET | `/rest/v2/free/filters` | 楼栋与房间列表 | `getBuildings()` / `getRooms()` |
+| POST | `/rest/v2/room/floors/{buildingId}` | 楼层列表 | `getFloors(buildingId:)` |
+| GET | `/rest/v2/room/layoutByDate/{roomId}/{date}?id=&date=&begin=` | 房间座位布局 | `getRoomLayout(...)` |
+| GET | `/rest/v2/startTimesForSeat/{seatId}/{date}?seatId=&date=` | 可选开始时段 | `getStartTimes(...)` |
+| GET | `/rest/v2/endTimesForSeat/{seatId}/{date}/{start}?seatId=&date=&start=` | 可选结束时段 | `getEndTimes(...)` |
+| GET | `/rest/v2/searchSeats/{date}/{begin}/{end}?date=&roomId=&begin=&end=&batch=&page=` | 搜索空闲座位 | `searchSeats(...)` |
+| GET | `/rest/v2/user/reservations` | 我的预约 | `getReservations()` |
+| POST (multipart) | `/rest/v2/freeBook` | 预约座位（`authid` 来自验证码流程） | `reserveSeat(...)` |
+| GET | `/rest/v2/cancel/{id}?id=` | 取消预约 | `cancelReservation(id:)` |
+| POST | `/cap/captcha/{token}?username=` | 获取验证码图片（Base64） | `getCaptcha()` |
+
+响应统一包装为 `LibraryAPIResponse<T>`；`status` 为 `"success"` / `"0"` 或 `code == "0"` 时视为成功，否则抛出 `CCZUError.unknown`。
+
 #### CalendarParser
 课表解析工具。
 
@@ -653,6 +737,67 @@ public struct GeneralElectivePermission {
     let grade: Int                // 年级
     let campus: String            // 校区
 }
+```
+
+#### 图书馆选座模型
+
+```swift
+// 独立登录凭据
+public struct LibrarySeatCredentials {
+    let username: String          // 学号
+    let password: String          // 密码
+}
+
+// 座位系统统一响应包装
+public struct LibraryAPIResponse<Value> {
+    let status: String            // "success" 或 "0"
+    let data: Value
+    let message: String
+    let code: String
+}
+
+// 楼栋 / 房间 / 楼层
+public struct LibraryBuilding { let id: Int; let name: String }
+public struct LibraryRoom { let id: Int; let name: String; let buildingId: Int?; let floorId: Int? }
+public struct LibraryFloor {
+    let buildingId: Int; let building: String
+    let floorId: Int; let floorName: String; let floorNumber: Int  // floorNum
+}
+
+// 座位与布局
+public struct LibrarySeat {
+    let id: Int                   // 座位 ID
+    let name: String              // 座位号
+    let type: String              // 类型（如 "seat"）
+    let status: String            // 状态（如 "FREE"）
+    let window: Bool; let power: Bool; let computer: Bool
+    let local: Bool; let enabled: Bool
+    let roomId: Int?; let roomName: String?; let direction: Int?
+}
+public struct LibraryRoomLayout {
+    let id: Int; let name: String
+    let columns: Int              // cols
+    let rows: Int
+    let layout: [String: LibrarySeat]
+}
+public struct LibrarySeatTime { let id: Int; let value: String }  // 如 420 / "07:00"
+
+// 验证码
+public struct LibraryCaptcha { let imageData: Data }
+public struct LibraryCaptchaPoint { let x: Int; let y: Int }
+
+// 用户与预约
+public struct LibraryUser {
+    let id: Int; let name: String; let username: String; let checkedIn: Bool
+}
+public struct LibraryReservation {
+    let id: Int; let receipt: String?; let onDate: String; let seatId: Int?
+    let status: String?; let location: String?
+    let begin: String?; let end: String?          // 如 "11:00" / "15:00"
+    let actualBegin: String?; let awayBegin: String?; let awayEnd: String?
+    let userEnded: Bool?; let message: String?
+}
+public struct LibraryCancelResult { let totalCancelled: Int; let allowedCancel: Int }
 ```
 
 
