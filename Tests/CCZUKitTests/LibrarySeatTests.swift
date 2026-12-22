@@ -62,8 +62,8 @@ final class LibrarySeatTests: XCTestCase {
 
         let response = try JSONDecoder().decode(LibraryAPIResponse<LibraryRoomLayout>.self, from: data)
         XCTAssertEqual(response.data.columns, 47)
-        XCTAssertEqual(response.data.layout["1001"]?.id, 16761)
-        XCTAssertEqual(response.data.layout["1001"]?.status, "FREE")
+        XCTAssertEqual(response.data.layout["1001"]?.seat?.id, 16761)
+        XCTAssertEqual(response.data.layout["1001"]?.seat?.status, "FREE")
     }
 
     func testDecodesReservationResponse() throws {

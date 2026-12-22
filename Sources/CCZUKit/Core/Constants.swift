@@ -139,6 +139,7 @@ public extension CCZUConstants {
         public static let userPath = "/rest/v2/user"
         public static let filtersPath = "/rest/v2/free/filters"
         public static let floorsPath = "/rest/v2/room/floors"
+        public static let statsPath = "/rest/v2/room/stats2"
         public static let layoutPath = "/rest/v2/room/layoutByDate"
         public static let searchSeatsPath = "/rest/v2/searchSeats"
         public static let timeAllowedPath = "/rest/v2/timeAllowedForSeat"

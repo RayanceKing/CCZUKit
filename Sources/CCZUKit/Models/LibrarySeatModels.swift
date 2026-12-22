@@ -101,6 +101,34 @@ public struct LibrarySeat: Codable, Sendable, Equatable {
     public let local: Bool
     public let enabled: Bool
     public let direction: Int?
+
+    public init(
+        roomId: Int? = nil,
+        roomName: String? = nil,
+        id: Int,
+        name: String,
+        type: String = "seat",
+        status: String,
+        window: Bool = false,
+        power: Bool = false,
+        computer: Bool = false,
+        local: Bool = false,
+        enabled: Bool = true,
+        direction: Int? = nil
+    ) {
+        self.roomId = roomId
+        self.roomName = roomName
+        self.id = id
+        self.name = name
+        self.type = type
+        self.status = status
+        self.window = window
+        self.power = power
+        self.computer = computer
+        self.local = local
+        self.enabled = enabled
+        self.direction = direction
+    }
 }
 
 public struct LibrarySeatTime: Codable, Sendable, Equatable, Hashable, Identifiable {
@@ -163,14 +191,116 @@ public struct LibraryCaptchaPoint: Codable, Sendable, Equatable {
     }
 }
 
+/// 座位图布局中的单个格子。
+///
+/// 服务端 `layout` 是 `{"row*1000+col": {...}}` 的字典，格子可能是座位，
+/// 也可能是墙壁（window）、门（door）、过道文字（word）或空白（empty）。
+public struct LibraryLayoutCell: Codable, Sendable, Equatable {
+    public let type: String
+    public let id: Int?
+    public let name: String?
+    public let status: String?
+    public let window: Bool?
+    public let power: Bool?
+    public let computer: Bool?
+    public let local: Bool?
+    public let enabled: Bool?
+    public let direction: Int?
+
+    public init(type: String) {
+        self.type = type
+        self.id = nil
+        self.name = nil
+        self.status = nil
+        self.window = nil
+        self.power = nil
+        self.computer = nil
+        self.local = nil
+        self.enabled = nil
+        self.direction = nil
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case type, id, name, status, window, power, computer, local, enabled, direction
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        type = (try? container.decode(String.self, forKey: .type)) ?? "empty"
+        id = try? container.decodeIfPresent(Int.self, forKey: .id)
+        name = try? container.decodeIfPresent(String.self, forKey: .name)
+        status = try? container.decodeIfPresent(String.self, forKey: .status)
+        window = try? container.decodeIfPresent(Bool.self, forKey: .window)
+        power = try? container.decodeIfPresent(Bool.self, forKey: .power)
+        computer = try? container.decodeIfPresent(Bool.self, forKey: .computer)
+        local = try? container.decodeIfPresent(Bool.self, forKey: .local)
+        enabled = try? container.decodeIfPresent(Bool.self, forKey: .enabled)
+        direction = try? container.decodeIfPresent(Int.self, forKey: .direction)
+    }
+
+    /// 该格子是座位时返回座位模型，否则返回 nil。
+    public var seat: LibrarySeat? {
+        guard type.lowercased() == "seat",
+              let id,
+              let name,
+              let status else { return nil }
+        return LibrarySeat(
+            roomId: nil,
+            roomName: nil,
+            id: id,
+            name: name,
+            type: type,
+            status: status,
+            window: window ?? false,
+            power: power ?? false,
+            computer: computer ?? false,
+            local: local ?? false,
+            enabled: enabled ?? true,
+            direction: direction
+        )
+    }
+}
+
 public struct LibraryRoomLayout: Codable, Sendable {
     public let id: Int
     public let name: String
     public let columns: Int
     public let rows: Int
-    public let layout: [String: LibrarySeat]
+    public let layout: [String: LibraryLayoutCell]
 
     enum CodingKeys: String, CodingKey { case id, name, columns = "cols", rows, layout }
+
+    /// 取指定行列的布局格子（服务端键为 `row * 1000 + col`）。
+    public func cell(row: Int, column: Int) -> LibraryLayoutCell? {
+        layout["\(row * 1000 + column)"]
+    }
+
+    /// 按行列展开的所有座位。
+    public var seats: [(row: Int, column: Int, seat: LibrarySeat)] {
+        layout.compactMap { key, cell in
+            guard let index = Int(key), let seat = cell.seat else { return nil }
+            return (row: index / 1000, column: index % 1000, seat: seat)
+        }
+    }
+}
+
+/// 场馆余座统计（`/rest/v2/room/stats2/{buildingId}/{date}`）。
+public struct LibraryRoomStat: Codable, Sendable, Equatable, Identifiable {
+    public let roomId: Int
+    public let room: String
+    public let floor: Int
+    public let maxHour: Int?
+    public let reserved: Int?
+    public let inUse: Int?
+    public let away: Int?
+    public let totalSeats: Int
+    public let free: Int
+    public let disableSeat: Int?
+    public let window: Bool?
+    public let power: Bool?
+    public let computer: Bool?
+
+    public var id: Int { roomId }
 }
 
 public struct LibraryUser: Codable, Sendable {

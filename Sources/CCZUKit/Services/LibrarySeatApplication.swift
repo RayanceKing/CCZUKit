@@ -114,6 +114,17 @@ public final class LibrarySeatApplication {
         return try decode(LibraryAPIResponse<LibraryRoomLayout>.self, from: data).data
     }
 
+    /// 获取某个馆区指定日期的各阅览室余座统计。
+    public func getRoomStats(buildingId: Int, date: String) async throws -> [LibraryRoomStat] {
+        let url = try authenticatedURL(
+            path: "\(CCZUConstants.LibrarySeat.statsPath)/\(buildingId)/\(date)",
+            query: ["buildingId": String(buildingId), "date": date]
+        )
+        let (data, response) = try await client.get(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
+        try validate(response)
+        return try decode(LibraryAPIResponse<[LibraryRoomStat]>.self, from: data).data
+    }
+
     public func getStartTimes(seatId: Int, date: String) async throws -> [LibrarySeatTime] {
         let url = try authenticatedURL(
             path: "/rest/v2/startTimesForSeat/\(seatId)/\(date)",
