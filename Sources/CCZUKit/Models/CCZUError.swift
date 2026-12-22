@@ -8,6 +8,7 @@ public enum CCZUError: LocalizedError {
     case invalidCredentials      // 账号或密码错误
     case ssoLoginFailed(String)  // SSO登录失败
     case notLoggedIn
+    case captchaInvalid      // 点选验证码错误
     case decodingError(Error)
     case missingData(String)
     case unknown(String)
@@ -26,6 +27,8 @@ public enum CCZUError: LocalizedError {
             return "SSO登录失败: \(reason)"
         case .notLoggedIn:
             return "未登录"
+        case .captchaInvalid:
+            return "验证码错误，请重试"
         case .decodingError(let error):
             return "数据解析错误: \(error.localizedDescription)"
         case .missingData(let description):

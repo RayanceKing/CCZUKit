@@ -133,6 +133,26 @@ public struct LibraryCaptcha: Sendable {
     }
 }
 
+/// 点选验证码挑战。
+///
+/// `token` 即预约时 `reserveSeat(authId:)` 需要的 authId。
+/// `wordImageData` 是「请依次点击」的提示图，`imageData` 是需要点选的背景图。
+public struct LibraryCaptchaChallenge: Identifiable, Sendable {
+    public let token: String
+    public let wordCheckCount: Int
+    public let wordImageData: Data
+    public let imageData: Data
+
+    public var id: String { token }
+
+    public init(token: String, wordCheckCount: Int, wordImageData: Data, imageData: Data) {
+        self.token = token
+        self.wordCheckCount = wordCheckCount
+        self.wordImageData = wordImageData
+        self.imageData = imageData
+    }
+}
+
 public struct LibraryCaptchaPoint: Codable, Sendable, Equatable {
     public let x: Int
     public let y: Int

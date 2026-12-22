@@ -128,6 +128,10 @@ public extension CCZUConstants {
     enum LibrarySeat {
         public static let baseURL = URL(string: "http://zuowei.cczu.edu.cn")!
         public static let ssoService = "http://zuowei.cczu.edu.cn/remote//static/casAuth/getServiceByVerifyTicket/casLogin"
+        /// 座位系统 CAS 入口（与网页版一致）。必须先访问它，让服务端在会话中
+        /// 记录 redirectUrl，否则 CAS 认证后 token 不会写入 URL fragment。
+        public static let casEntry = "http://zuowei.cczu.edu.cn/remote/static/sso/login"
+        public static let vueService = "http://zuowei.cczu.edu.cn/libseat/#/login"
         public static let referer = "http://zuowei.cczu.edu.cn/libseat/"
         public static let loginType = "MOBILE"
 
