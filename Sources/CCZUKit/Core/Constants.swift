@@ -145,6 +145,8 @@ public extension CCZUConstants {
         public static let startTimesPath = "/rest/v2/startTimesForSeat"
         public static let endTimesPath = "/rest/v2/endTimesForSeat"
         public static let reservationsPath = "/rest/v2/user/reservations"
+        /// 预约历史：`/rest/v2/history/{page}/{pageSize}?page=&pageSize=&token=`
+        public static let historyPath = "/rest/v2/history"
         public static let cancelPath = "/rest/v2/cancel"
         public static let freeBookPath = "/rest/v2/freeBook"
         public static let captchaPath = "/cap/captcha"

@@ -194,6 +194,58 @@ public struct LibraryReservation: Codable, Sendable {
     public let awayEnd: String?
     public let userEnded: Bool?
     public let message: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, receipt
+        case onDate
+        case date
+        case seatId
+        case status
+        case stat
+        case location
+        case loc
+        case begin, end, actualBegin, awayBegin, awayEnd, userEnded, message
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(Int.self, forKey: .id)
+        receipt = try container.decodeIfPresent(String.self, forKey: .receipt)
+        let onDateValue = try container.decodeIfPresent(String.self, forKey: .onDate)
+        let dateValue = try container.decodeIfPresent(String.self, forKey: .date)
+        onDate = onDateValue ?? dateValue ?? ""
+        seatId = try container.decodeIfPresent(Int.self, forKey: .seatId)
+        let statusValue = try container.decodeIfPresent(String.self, forKey: .status)
+        let statValue = try container.decodeIfPresent(String.self, forKey: .stat)
+        status = statusValue ?? statValue
+        let locationValue = try container.decodeIfPresent(String.self, forKey: .location)
+        let locValue = try container.decodeIfPresent(String.self, forKey: .loc)
+        location = locationValue ?? locValue
+        begin = try container.decodeIfPresent(String.self, forKey: .begin)
+        end = try container.decodeIfPresent(String.self, forKey: .end)
+        actualBegin = try container.decodeIfPresent(String.self, forKey: .actualBegin)
+        awayBegin = try container.decodeIfPresent(String.self, forKey: .awayBegin)
+        awayEnd = try container.decodeIfPresent(String.self, forKey: .awayEnd)
+        userEnded = try container.decodeIfPresent(Bool.self, forKey: .userEnded)
+        message = try container.decodeIfPresent(String.self, forKey: .message)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encodeIfPresent(receipt, forKey: .receipt)
+        try container.encode(onDate, forKey: .onDate)
+        try container.encodeIfPresent(seatId, forKey: .seatId)
+        try container.encodeIfPresent(status, forKey: .status)
+        try container.encodeIfPresent(location, forKey: .location)
+        try container.encodeIfPresent(begin, forKey: .begin)
+        try container.encodeIfPresent(end, forKey: .end)
+        try container.encodeIfPresent(actualBegin, forKey: .actualBegin)
+        try container.encodeIfPresent(awayBegin, forKey: .awayBegin)
+        try container.encodeIfPresent(awayEnd, forKey: .awayEnd)
+        try container.encodeIfPresent(userEnded, forKey: .userEnded)
+        try container.encodeIfPresent(message, forKey: .message)
+    }
 }
 
 public struct LibraryCancelResult: Codable, Sendable {

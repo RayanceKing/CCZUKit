@@ -188,16 +188,47 @@ public final class LibrarySeatApplication {
             let data: SeatSearchData?
         }
         let seatsData = try decode(Envelope.self, from: data).data
-        return seatsData.map { Array($0.seats.values) } ?? []
+        let seats = seatsData.map { Array($0.seats.values) } ?? []
+        // 服务端返回的是字典，直接取 values 顺序是随机的（Hash 顺序），
+        // 按座位号自然数排序展示：2 < 10 < 100，相同座位号再按 id 稳定排列。
+        return seats.sorted { lhs, rhs in
+            let result = lhs.name.compare(rhs.name, options: [.numeric])
+            return result == .orderedSame ? lhs.id < rhs.id : result == .orderedAscending
+        }
     }
 
-    public func getReservations() async throws -> [LibraryReservation] {
-        let url = try authenticatedURL(path: CCZUConstants.LibrarySeat.reservationsPath)
-        let (data, response) = try await client.get(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
-        try validate(response)
-        // 服务端在无预约记录时返回 "data":null，直接解码成非空数组会抛 decodingError，
-        // 进而让并发加载整个失败。这里把 data 解码为可选数组，null 时按空列表处理。
-        return try decode(LibraryAPIResponse<[LibraryReservation]?>.self, from: data).data ?? []
+    /// 获取「我的预约」记录（含进行中与历史记录）。
+    ///
+    /// 座位系统网页端「我的预约」实际请求的是预约历史接口
+    /// `GET /rest/v2/history/{page}/{pageSize}?page=&pageSize=&token=`，
+    /// 返回 `{"status":"success","data":{"count":17,"reservations":[...]}}`。
+    public func getReservations(pageSize: Int = 50) async throws -> [LibraryReservation] {
+        struct ReservationHistoryPage: Decodable, Sendable {
+            let count: Int?
+            let reservations: [LibraryReservation]?
+        }
+
+        let pageSize = max(1, pageSize)
+        var collected: [LibraryReservation] = []
+        var page = 1
+        while page <= 20 {
+            let url = try authenticatedURL(
+                path: "\(CCZUConstants.LibrarySeat.historyPath)/\(page)/\(pageSize)",
+                query: ["page": String(page), "pageSize": String(pageSize)]
+            )
+            let (data, response) = try await client.get(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
+            try validate(response)
+            let history = try decode(LibraryAPIResponse<ReservationHistoryPage?>.self, from: data).data
+            let items = history?.reservations ?? []
+            collected.append(contentsOf: items)
+            let total = history?.count ?? collected.count
+            // 已取完或本页不足一页（或无数据）时结束翻页。
+            if items.isEmpty || items.count < pageSize || collected.count >= total {
+                break
+            }
+            page += 1
+        }
+        return collected
     }
 
     @discardableResult
