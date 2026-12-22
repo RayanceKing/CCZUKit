@@ -14,8 +14,38 @@ public final class LibrarySeatApplication {
         self.requestSigner = requestSigner
     }
 
+    /// 使用图书馆专用账号创建客户端。
+    ///
+    /// 该客户端拥有独立的 DefaultHTTPClient 和 Cookie 会话，不会读取或覆盖教务应用的账号。
+    public convenience init(credentials: LibrarySeatCredentials, requestSigner: LibrarySeatRequestSigner? = nil) {
+        self.init(
+            client: DefaultHTTPClient(username: credentials.username, password: credentials.password),
+            requestSigner: requestSigner
+        )
+    }
+
+    public convenience init(username: String, password: String, requestSigner: LibrarySeatRequestSigner? = nil) {
+        self.init(
+            credentials: LibrarySeatCredentials(username: username, password: password),
+            requestSigner: requestSigner
+        )
+    }
+
     @discardableResult
     public func login() async throws -> LibraryUser {
+        clearCASCookies()
+        do {
+            return try await performLogin()
+        } catch CCZUError.seatAccountMismatch {
+            // 极端情况下仍复用了旧会话，再清一次并强制重试。
+            clearCASCookies()
+            token = nil
+            user = nil
+            return try await performLogin()
+        }
+    }
+
+    private func performLogin() async throws -> LibraryUser {
         let casToken = try await obtainCASToken()
         let authURL = try makeURL(path: CCZUConstants.LibrarySeat.ssoAuthPath, query: ["token": casToken])
         var authHeaders = baseHeaders(for: authURL)
@@ -30,7 +60,31 @@ public final class LibrarySeatApplication {
         }
         let auth = try decode(LibraryAPIResponse<LibraryToken>.self, from: authData)
         token = auth.data.token
-        return try await getUser()
+        let loggedInUser = try await getUser()
+        let expected = client.account.username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let actual = loggedInUser.username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if !expected.isEmpty, !actual.isEmpty, expected != actual {
+            throw CCZUError.seatAccountMismatch
+        }
+        return loggedInUser
+    }
+
+    /// 清除座位系统与 CAS 的旧会话 Cookie，确保用输入账号重新走登录表单。
+    private func clearCASCookies() {
+        let storage = HTTPCookieStorage.shared
+        for cookie in storage.cookies ?? [] {
+            let name = cookie.name.lowercased()
+            let domain = cookie.domain.lowercased()
+            guard domain.contains("cczu.edu.cn") else { continue }
+            // CASTGC/TGC 可能挂在父域 `.cczu.edu.cn` 上，必须按名字清理，
+            // 否则 CAS 仍会凭旧 TGT 直接签发其他账号的 ticket。
+            let isCASLoginCookie = name == "castgc" || name == "tgc" || name == "rememberme"
+            let isSeatSessionCookie = (domain.contains("zuowei.cczu.edu.cn") || domain.contains("sso.cczu.edu.cn"))
+                && (name == "jsessionid" || name == "rememberme")
+            if isCASLoginCookie || isSeatSessionCookie {
+                storage.deleteCookie(cookie)
+            }
+        }
     }
 
     public func getBuildings() async throws -> [LibraryBuilding] {
@@ -60,6 +114,17 @@ public final class LibrarySeatApplication {
         return try decode(LibraryAPIResponse<LibraryRoomLayout>.self, from: data).data
     }
 
+    /// 获取某个馆区指定日期的各阅览室余座统计。
+    public func getRoomStats(buildingId: Int, date: String) async throws -> [LibraryRoomStat] {
+        let url = try authenticatedURL(
+            path: "\(CCZUConstants.LibrarySeat.statsPath)/\(buildingId)/\(date)",
+            query: ["buildingId": String(buildingId), "date": date]
+        )
+        let (data, response) = try await client.get(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
+        try validate(response)
+        return try decode(LibraryAPIResponse<[LibraryRoomStat]>.self, from: data).data
+    }
+
     public func getStartTimes(seatId: Int, date: String) async throws -> [LibrarySeatTime] {
         let url = try authenticatedURL(
             path: "/rest/v2/startTimesForSeat/\(seatId)/\(date)",
@@ -67,7 +132,8 @@ public final class LibrarySeatApplication {
         )
         let (data, response) = try await client.get(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
         try validate(response)
-        return try decode(LibraryAPIResponse<SeatTimesData>.self, from: data).data.startTimesValue
+        // 座位不可用时服务端返回 data:null（常伴随 status:fail），按空时段处理。
+        return try decodeSeatTimes(from: data)?.startTimesValue ?? []
     }
 
     public func getEndTimes(seatId: Int, date: String, start: Int) async throws -> [LibrarySeatTime] {
@@ -77,21 +143,81 @@ public final class LibrarySeatApplication {
         )
         let (data, response) = try await client.get(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
         try validate(response)
-        return try decode(LibraryAPIResponse<SeatTimesData>.self, from: data).data.endTimesValue
+        return try decodeSeatTimes(from: data)?.endTimesValue ?? []
     }
 
+    /// 宽松解码时段响应：允许 data 为 null / status 为 fail，不抛格式异常。
+    private func decodeSeatTimes(from data: Data) throws -> SeatTimesData? {
+        struct Envelope: Decodable {
+            let data: SeatTimesData?
+        }
+        return (try JSONDecoder().decode(Envelope.self, from: data)).data
+    }
+
+    /// 兼容旧接口：只返回背景图。完整点选流程请用 `getCaptchaChallenge()`。
     public func getCaptcha() async throws -> LibraryCaptcha {
-        guard let token else { throw CCZUError.notLoggedIn }
-        var urlComponents = URLComponents(url: CCZUConstants.LibrarySeat.baseURL.appendingPathComponent("/cap/captcha/\(token)"), resolvingAgainstBaseURL: false)
-        urlComponents?.queryItems = [URLQueryItem(name: "username", value: client.account.username)]
-        guard let url = urlComponents?.url else { throw CCZUError.invalidResponse }
+        LibraryCaptcha(imageData: try await getCaptchaChallenge().imageData)
+    }
+
+    /// 获取点选验证码挑战（含提示图、背景图、需点击的个点数）。
+    /// challenge.token 即预约时 `reserveSeat(authId:)` 需要的 authId。
+    public func getCaptchaChallenge() async throws -> LibraryCaptchaChallenge {
+        let seatToken = try seatToken()
+        let username = user?.username ?? client.account.username
+        guard var components = URLComponents(string: "\(CCZUConstants.LibrarySeat.baseURL.absoluteString)/cap/captcha/\(seatToken)") else {
+            throw CCZUError.invalidResponse
+        }
+        components.queryItems = [URLQueryItem(name: "username", value: username)]
+        guard let url = components.url else { throw CCZUError.invalidResponse }
         let (data, response) = try await client.post(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
         try validate(response)
-        struct CaptchaResponse: Decodable { let image: String }
-        let value = try JSONDecoder().decode(CaptchaResponse.self, from: data)
-        let encoded = value.image.split(separator: ",", maxSplits: 1).last.map(String.init) ?? value.image
-        guard let imageData = Data(base64Encoded: encoded) else { throw CCZUError.invalidResponse }
-        return LibraryCaptcha(imageData: imageData)
+
+        struct CaptchaResponse: Decodable {
+            let status: String
+            let token: String?
+            let wordCheckCount: Int?
+            let wordImage: String?
+            let image: String?
+        }
+        let raw = try decode(CaptchaResponse.self, from: data)
+        guard raw.status.uppercased() == "OK", let token = raw.token else {
+            throw CCZUError.captchaInvalid
+        }
+        return LibraryCaptchaChallenge(
+            token: token,
+            wordCheckCount: max(1, raw.wordCheckCount ?? 1),
+            wordImageData: Self.decodedCaptchaImage(raw.wordImage),
+            imageData: Self.decodedCaptchaImage(raw.image)
+        )
+    }
+
+    /// 校验点选结果，返回可直接传给 `reserveSeat(authId:)` 的 token。
+    public func verifyCaptcha(challenge: LibraryCaptchaChallenge, points: [LibraryCaptchaPoint]) async throws -> String {
+        guard let currentUser = user else { throw CCZUError.notLoggedIn }
+        let encodedPoints = try JSONEncoder().encode(points).base64EncodedString()
+        guard var components = URLComponents(string: "\(CCZUConstants.LibrarySeat.baseURL.absoluteString)/cap/checkCaptcha") else {
+            throw CCZUError.invalidResponse
+        }
+        components.queryItems = [
+            URLQueryItem(name: "a", value: encodedPoints),
+            URLQueryItem(name: "token", value: challenge.token),
+            URLQueryItem(name: "userId", value: String(currentUser.id)),
+            URLQueryItem(name: "username", value: currentUser.username)
+        ]
+        guard let url = components.url else { throw CCZUError.invalidResponse }
+        let (data, response) = try await client.get(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
+        try validate(response)
+
+        struct CheckResponse: Decodable { let status: String }
+        let result = try decode(CheckResponse.self, from: data)
+        guard result.status.uppercased() == "OK" else { throw CCZUError.captchaInvalid }
+        return challenge.token
+    }
+
+    private static func decodedCaptchaImage(_ value: String?) -> Data {
+        guard let value, !value.isEmpty else { return Data() }
+        let encoded = value.split(separator: ",", maxSplits: 1).last.map(String.init) ?? value
+        return Data(base64Encoded: encoded) ?? Data()
     }
 
     public func searchSeats(roomId: Int, date: String, begin: Int, end: Int, batch: Int = 999, page: Int = 1) async throws -> [LibrarySeat] {
@@ -104,15 +230,53 @@ public final class LibrarySeatApplication {
         )
         let (data, response) = try await client.get(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
         try validate(response)
-        let responseData = try decode(LibraryAPIResponse<SeatSearchData>.self, from: data).data
-        return Array(responseData.seats.values)
+        // searchSeats 返回体只有 {"data":{"seats":{...}}}，没有 status/code/message 外层字段，
+        // 不能用 LibraryAPIResponse（它强制解码 status）。这里用宽松 envelope 只取 data。
+        struct Envelope: Decodable {
+            let data: SeatSearchData?
+        }
+        let seatsData = try decode(Envelope.self, from: data).data
+        let seats = seatsData.map { Array($0.seats.values) } ?? []
+        // 服务端返回的是字典，直接取 values 顺序是随机的（Hash 顺序），
+        // 按座位号自然数排序展示：2 < 10 < 100，相同座位号再按 id 稳定排列。
+        return seats.sorted { lhs, rhs in
+            let result = lhs.name.compare(rhs.name, options: [.numeric])
+            return result == .orderedSame ? lhs.id < rhs.id : result == .orderedAscending
+        }
     }
 
-    public func getReservations() async throws -> [LibraryReservation] {
-        let url = try authenticatedURL(path: CCZUConstants.LibrarySeat.reservationsPath)
-        let (data, response) = try await client.get(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
-        try validate(response)
-        return try decode(LibraryAPIResponse<[LibraryReservation]>.self, from: data).data
+    /// 获取「我的预约」记录（含进行中与历史记录）。
+    ///
+    /// 座位系统网页端「我的预约」实际请求的是预约历史接口
+    /// `GET /rest/v2/history/{page}/{pageSize}?page=&pageSize=&token=`，
+    /// 返回 `{"status":"success","data":{"count":17,"reservations":[...]}}`。
+    public func getReservations(pageSize: Int = 50) async throws -> [LibraryReservation] {
+        struct ReservationHistoryPage: Decodable, Sendable {
+            let count: Int?
+            let reservations: [LibraryReservation]?
+        }
+
+        let pageSize = max(1, pageSize)
+        var collected: [LibraryReservation] = []
+        var page = 1
+        while page <= 20 {
+            let url = try authenticatedURL(
+                path: "\(CCZUConstants.LibrarySeat.historyPath)/\(page)/\(pageSize)",
+                query: ["page": String(page), "pageSize": String(pageSize)]
+            )
+            let (data, response) = try await client.get(url: url, headers: signedHeaders(baseHeaders(for: url), url: url))
+            try validate(response)
+            let history = try decode(LibraryAPIResponse<ReservationHistoryPage?>.self, from: data).data
+            let items = history?.reservations ?? []
+            collected.append(contentsOf: items)
+            let total = history?.count ?? collected.count
+            // 已取完或本页不足一页（或无数据）时结束翻页。
+            if items.isEmpty || items.count < pageSize || collected.count >= total {
+                break
+            }
+            page += 1
+        }
+        return collected
     }
 
     @discardableResult
@@ -185,12 +349,26 @@ public final class LibrarySeatApplication {
     }
 
     private func obtainCASToken() async throws -> String {
-        var components = URLComponents(string: CCZUConstants.rootSSOLogin)!
-        components.queryItems = [URLQueryItem(name: "service", value: CCZUConstants.LibrarySeat.ssoService)]
-        guard let loginURL = components.url else { throw CCZUError.loginFailed("无法构造统一认证地址") }
-        let (pageData, pageResponse) = try await client.get(url: loginURL)
-        if let token = tokenFromURL(pageResponse.url) { return token }
+        // 先访问座位系统 CAS 入口，让服务端在会话中记录 redirectUrl；
+        // 否则 CAS 完成后只会落到中间页，URL 上没有 token。
+        var entryComponents = URLComponents(string: CCZUConstants.LibrarySeat.casEntry)!
+        entryComponents.queryItems = [URLQueryItem(name: "redirectUrl", value: CCZUConstants.LibrarySeat.vueService)]
+        guard let entryURL = entryComponents.url else { throw CCZUError.loginFailed("无法构造座位系统认证入口") }
+        _ = try await client.get(url: entryURL)
 
+        // 关键：即使 CAS 仍有有效 TGT，也必须用 renew=true 强制展示登录表单，
+        // 否则 CAS 会直接 302 到 service 并签发旧账号的 ticket，
+        // 输入的新账号密码根本不会提交（抓包里就没有任何 POST /sso/login）。
+        guard var loginComponents = URLComponents(string: "http://sso.cczu.edu.cn/sso/login") else {
+            throw CCZUError.loginFailed("无法构造统一认证登录地址")
+        }
+        loginComponents.queryItems = [
+            URLQueryItem(name: "service", value: CCZUConstants.LibrarySeat.ssoService),
+            URLQueryItem(name: "renew", value: "true")
+        ]
+        guard let loginURL = loginComponents.url else { throw CCZUError.loginFailed("无法构造统一认证登录地址") }
+
+        let (pageData, _) = try await client.get(url: loginURL)
         guard let html = String(data: pageData, encoding: .utf8) else { throw CCZUError.invalidResponse }
         let form = hiddenValues(from: html)
         guard let loginTicket = form["lt"], !loginTicket.isEmpty,

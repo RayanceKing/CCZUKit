@@ -128,6 +128,10 @@ public extension CCZUConstants {
     enum LibrarySeat {
         public static let baseURL = URL(string: "http://zuowei.cczu.edu.cn")!
         public static let ssoService = "http://zuowei.cczu.edu.cn/remote//static/casAuth/getServiceByVerifyTicket/casLogin"
+        /// 座位系统 CAS 入口（与网页版一致）。必须先访问它，让服务端在会话中
+        /// 记录 redirectUrl，否则 CAS 认证后 token 不会写入 URL fragment。
+        public static let casEntry = "http://zuowei.cczu.edu.cn/remote/static/sso/login"
+        public static let vueService = "http://zuowei.cczu.edu.cn/libseat/#/login"
         public static let referer = "http://zuowei.cczu.edu.cn/libseat/"
         public static let loginType = "MOBILE"
 
@@ -135,12 +139,15 @@ public extension CCZUConstants {
         public static let userPath = "/rest/v2/user"
         public static let filtersPath = "/rest/v2/free/filters"
         public static let floorsPath = "/rest/v2/room/floors"
+        public static let statsPath = "/rest/v2/room/stats2"
         public static let layoutPath = "/rest/v2/room/layoutByDate"
         public static let searchSeatsPath = "/rest/v2/searchSeats"
         public static let timeAllowedPath = "/rest/v2/timeAllowedForSeat"
         public static let startTimesPath = "/rest/v2/startTimesForSeat"
         public static let endTimesPath = "/rest/v2/endTimesForSeat"
         public static let reservationsPath = "/rest/v2/user/reservations"
+        /// 预约历史：`/rest/v2/history/{page}/{pageSize}?page=&pageSize=&token=`
+        public static let historyPath = "/rest/v2/history"
         public static let cancelPath = "/rest/v2/cancel"
         public static let freeBookPath = "/rest/v2/freeBook"
         public static let captchaPath = "/cap/captcha"
