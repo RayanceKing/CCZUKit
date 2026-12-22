@@ -33,6 +33,19 @@ public final class LibrarySeatApplication {
 
     @discardableResult
     public func login() async throws -> LibraryUser {
+        clearCASCookies()
+        do {
+            return try await performLogin()
+        } catch CCZUError.seatAccountMismatch {
+            // 极端情况下仍复用了旧会话，再清一次并强制重试。
+            clearCASCookies()
+            token = nil
+            user = nil
+            return try await performLogin()
+        }
+    }
+
+    private func performLogin() async throws -> LibraryUser {
         let casToken = try await obtainCASToken()
         let authURL = try makeURL(path: CCZUConstants.LibrarySeat.ssoAuthPath, query: ["token": casToken])
         var authHeaders = baseHeaders(for: authURL)
@@ -47,7 +60,31 @@ public final class LibrarySeatApplication {
         }
         let auth = try decode(LibraryAPIResponse<LibraryToken>.self, from: authData)
         token = auth.data.token
-        return try await getUser()
+        let loggedInUser = try await getUser()
+        let expected = client.account.username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let actual = loggedInUser.username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if !expected.isEmpty, !actual.isEmpty, expected != actual {
+            throw CCZUError.seatAccountMismatch
+        }
+        return loggedInUser
+    }
+
+    /// 清除座位系统与 CAS 的旧会话 Cookie，确保用输入账号重新走登录表单。
+    private func clearCASCookies() {
+        let storage = HTTPCookieStorage.shared
+        for cookie in storage.cookies ?? [] {
+            let name = cookie.name.lowercased()
+            let domain = cookie.domain.lowercased()
+            guard domain.contains("cczu.edu.cn") else { continue }
+            // CASTGC/TGC 可能挂在父域 `.cczu.edu.cn` 上，必须按名字清理，
+            // 否则 CAS 仍会凭旧 TGT 直接签发其他账号的 ticket。
+            let isCASLoginCookie = name == "castgc" || name == "tgc" || name == "rememberme"
+            let isSeatSessionCookie = (domain.contains("zuowei.cczu.edu.cn") || domain.contains("sso.cczu.edu.cn"))
+                && (name == "jsessionid" || name == "rememberme")
+            if isCASLoginCookie || isSeatSessionCookie {
+                storage.deleteCookie(cookie)
+            }
+        }
     }
 
     public func getBuildings() async throws -> [LibraryBuilding] {
@@ -301,20 +338,26 @@ public final class LibrarySeatApplication {
     }
 
     private func obtainCASToken() async throws -> String {
-        // 与网页版保持一致：先访问座位系统的 CAS 入口，让服务端在会话中记录
-        // redirectUrl。否则 CAS 认证完成后只会落到中间页（token 不在 URL），
-        // 导致 tokenFromURL 取不到值、登录失败。
+        // 先访问座位系统 CAS 入口，让服务端在会话中记录 redirectUrl；
+        // 否则 CAS 完成后只会落到中间页，URL 上没有 token。
         var entryComponents = URLComponents(string: CCZUConstants.LibrarySeat.casEntry)!
         entryComponents.queryItems = [URLQueryItem(name: "redirectUrl", value: CCZUConstants.LibrarySeat.vueService)]
         guard let entryURL = entryComponents.url else { throw CCZUError.loginFailed("无法构造座位系统认证入口") }
+        _ = try await client.get(url: entryURL)
 
-        let (pageData, pageResponse) = try await client.get(url: entryURL)
-        // 已有统一认证登录态时，重定向链会直接落到 ...#/login?token=JWT
-        if let token = tokenFromURL(pageResponse.url) { return token }
+        // 关键：即使 CAS 仍有有效 TGT，也必须用 renew=true 强制展示登录表单，
+        // 否则 CAS 会直接 302 到 service 并签发旧账号的 ticket，
+        // 输入的新账号密码根本不会提交（抓包里就没有任何 POST /sso/login）。
+        guard var loginComponents = URLComponents(string: "http://sso.cczu.edu.cn/sso/login") else {
+            throw CCZUError.loginFailed("无法构造统一认证登录地址")
+        }
+        loginComponents.queryItems = [
+            URLQueryItem(name: "service", value: CCZUConstants.LibrarySeat.ssoService),
+            URLQueryItem(name: "renew", value: "true")
+        ]
+        guard let loginURL = loginComponents.url else { throw CCZUError.loginFailed("无法构造统一认证登录地址") }
 
-        // 未登录：最终落到 CAS 登录表单。表单必须提交到该最终地址（含 service 参数），
-        // 这样认证完成后服务端才会按会话里的 redirectUrl 回跳并附带 token。
-        let loginURL = pageResponse.url ?? entryURL
+        let (pageData, _) = try await client.get(url: loginURL)
         guard let html = String(data: pageData, encoding: .utf8) else { throw CCZUError.invalidResponse }
         let form = hiddenValues(from: html)
         guard let loginTicket = form["lt"], !loginTicket.isEmpty,

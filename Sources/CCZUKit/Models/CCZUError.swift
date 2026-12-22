@@ -9,6 +9,7 @@ public enum CCZUError: LocalizedError {
     case ssoLoginFailed(String)  // SSO登录失败
     case notLoggedIn
     case captchaInvalid      // 点选验证码错误
+    case seatAccountMismatch // 座位系统登录到了其他账号
     case decodingError(Error)
     case missingData(String)
     case unknown(String)
@@ -29,6 +30,8 @@ public enum CCZUError: LocalizedError {
             return "未登录"
         case .captchaInvalid:
             return "验证码错误，请重试"
+        case .seatAccountMismatch:
+            return "座位系统登录到了其他账号，请重新登录"
         case .decodingError(let error):
             return "数据解析错误: \(error.localizedDescription)"
         case .missingData(let description):
