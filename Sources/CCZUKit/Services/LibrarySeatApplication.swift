@@ -70,8 +70,9 @@ public final class LibrarySeatApplication {
     }
 
     /// 清除座位系统与 CAS 的旧会话 Cookie，确保用输入账号重新走登录表单。
+    /// 仅操作当前座位系统客户端自己的 Cookie 存储，不影响教务 SSO 等其他会话。
     private func clearCASCookies() {
-        let storage = HTTPCookieStorage.shared
+        let storage = client.cookieStorage
         for cookie in storage.cookies ?? [] {
             let name = cookie.name.lowercased()
             let domain = cookie.domain.lowercased()

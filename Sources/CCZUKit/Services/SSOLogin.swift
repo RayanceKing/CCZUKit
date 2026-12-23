@@ -293,7 +293,7 @@ extension DefaultHTTPClient: SSOLogin {
 
     /// 从 Cookie 中提取 WebVPN 的 clientInfo 登录信息
     private func extractElinkLoginInfo(from url: URL) throws -> ElinkLoginInfo {
-        let storage = HTTPCookieStorage.shared
+        let storage = cookieStorage
         let clientInfoCookie = storage.cookies(for: url)?.first(where: { $0.name == "clientInfo" })
             ?? (storage.cookies ?? []).first {
                 $0.name == "clientInfo" && $0.domain.lowercased().contains("cczu.edu.cn")
@@ -307,9 +307,10 @@ extension DefaultHTTPClient: SSOLogin {
         return try JSONDecoder().decode(ElinkLoginInfo.self, from: jsonData)
     }
 
-    /// 清除 CAS 旧会话 Cookie，确保始终用输入账号重新提交登录表单
+    /// 清除 CAS 旧会话 Cookie，确保始终用输入账号重新提交登录表单。
+    /// 只清理当前客户端自己的 Cookie 存储，避免影响其他登录会话。
     private func clearCASCookies() {
-        let storage = HTTPCookieStorage.shared
+        let storage = cookieStorage
         for cookie in storage.cookies ?? [] {
             let name = cookie.name.lowercased()
             let domain = cookie.domain.lowercased()
@@ -323,7 +324,7 @@ extension DefaultHTTPClient: SSOLogin {
     }
 
     private var hasCASLoginCookie: Bool {
-        (HTTPCookieStorage.shared.cookies ?? []).contains { cookie in
+        (cookieStorage.cookies ?? []).contains { cookie in
             cookie.domain.lowercased().contains("cczu.edu.cn") &&
             ["castgc", "tgc"].contains(cookie.name.lowercased())
         }
