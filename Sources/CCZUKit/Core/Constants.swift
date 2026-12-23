@@ -185,6 +185,18 @@ public extension CCZUConstants {
         ]
     }
 
+    enum CampusCard {
+        public static let baseURL = URL(string: "https://yktwx.cczu.edu.cn")!
+        public static let oauthTokenPath = "/berserker-auth/oauth/token"
+        public static let numberKeyboardPath = "/berserker-secure/keyboard"
+        public static let currentUserPath = "/berserker-base/user"
+        public static let queryWaterCardPath = "/berserker-app/ykt/tsm/queryCard"
+        public static let feeItemPath = "/charge/feeitem/singleFeeitem"
+        public static let feeOptionsPath = "/charge/feeitem/getThirdData"
+        public static let electricityQueryType = "IEC"
+        public static let accessSource = "h5"
+    }
+
     enum LibrarySeat {
         public static let baseURL = URL(string: "http://zuowei.cczu.edu.cn")!
         public static let ssoService = "http://zuowei.cczu.edu.cn/remote//static/casAuth/getServiceByVerifyTicket/casLogin"

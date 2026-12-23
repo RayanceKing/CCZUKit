@@ -22,7 +22,7 @@ CCZUKit 是常州大学官方服务的 Swift 客户端库,提供了便捷的 API
 - ✅ **考试安排** - 查询当前和指定学期的考试时间与地点
 - ✅ **教师评价** - 获取可评价课程列表和提交评价
 - ✅ **课程选修** - 支持普通选课和通识类选修课抢课
-- ✅ **电费查询** - 实时查询宿舍电费情况
+- ✅ **电费与水卡查询** - 支持 yktwx 新平台余额、电费、校区/楼栋/房间查询，同时保留旧电费接口
 - ✅ **图书馆选座** - 独立 CAS 登录、请求签名、楼栋/房间/楼层/座位布局查询、时段查询、验证码、预约与取消
 - ✅ **类型安全** - 完整的 Swift 类型系统支持
 - ✅ **现代异步** - 基于 Swift Concurrency (async/await)
@@ -286,6 +286,39 @@ if electricity.errcode == 0 {
     print("查询失败: \(electricity.errmsg)")
 }
 ```
+
+### 新版电费与水卡
+
+新平台使用独立的 `CampusCardApplication`。已有 access token 时可以直接查询水卡；电费查询还需提供平台的 OAuth Basic Authorization：
+
+```swift
+let app = CampusCardApplication(
+    client: client,
+    basicAuthorization: "Basic <平台提供的 Basic 凭据>",
+    accessToken: accessToken
+)
+
+let cards = try await app.queryWaterCard().cards
+if let card = cards.first {
+    print("水卡余额：\(card.balance ?? 0)")
+}
+
+let feeItemID = 429 // 以平台当前配置的 feeitemid 为准
+let campuses = try await app.getFeeOptions(feeItemID: feeItemID, level: 0)
+let campus = campuses[0]
+let buildings = try await app.getFeeOptions(feeItemID: feeItemID, level: 1, campus: campus)
+let building = buildings[0]
+let rooms = try await app.getFeeOptions(feeItemID: feeItemID, level: 2, campus: campus, building: building)
+let result = try await app.queryElectricity(
+    feeItemID: feeItemID,
+    campus: campus,
+    building: building,
+    room: rooms[0]
+)
+print("剩余电量：\(result.remainingElectricity ?? "未知")")
+```
+
+平台通过动态数字键盘编码登录密码。可调用 `getNumberKeyboard()` 并使用应用侧的 H5 键盘编码器注入 `passwordEncoder`，再调用 `login(password:)`；若调用方已得到该接口所需的编码密码，也可直接调用 `login(encodedPassword:)`。Basic 凭据和抓包 token 不应硬编码到应用源码。
 
 ### 图书馆选座
 
