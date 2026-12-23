@@ -187,6 +187,7 @@ public extension CCZUConstants {
 
     enum CampusCard {
         public static let baseURL = URL(string: "https://yktwx.cczu.edu.cn")!
+        public static let oauthBasicAuthorization = "Basic " + Data("mobile_service_platform:mobile_service_platform_secret".utf8).base64EncodedString()
         public static let oauthTokenPath = "/berserker-auth/oauth/token"
         public static let numberKeyboardPath = "/berserker-secure/keyboard"
         public static let currentUserPath = "/berserker-base/user"

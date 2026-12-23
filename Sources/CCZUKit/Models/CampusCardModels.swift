@@ -1,22 +1,72 @@
 import Foundation
 
 public struct CampusCardKeyboard: Decodable, Sendable {
+    public let uuid: String?
     public let numberKeyboard: String
+    public let lowerLetterKeyboard: String?
+    public let upperLetterKeyboard: String?
     public let numberKeyboardImage: [Data]
+    public let lowerLetterKeyboardImage: [Data]
+    public let upperLetterKeyboardImage: [Data]
 
-    enum CodingKeys: String, CodingKey { case numberKeyboard, numberKeyboardImage }
+    enum CodingKeys: String, CodingKey {
+        case uuid, numberKeyboard, lowerLetterKeyboard, upperLetterKeyboard
+        case numberKeyboardImage, lowerLetterKeyboardImage, upperLetterKeyboardImage
+    }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        uuid = try container.decodeIfPresent(String.self, forKey: .uuid)
         numberKeyboard = try container.decode(String.self, forKey: .numberKeyboard)
-        let encodedImages = try container.decode([String].self, forKey: .numberKeyboardImage)
-        numberKeyboardImage = try encodedImages.map { encoded in
+        lowerLetterKeyboard = try container.decodeIfPresent(String.self, forKey: .lowerLetterKeyboard)
+        upperLetterKeyboard = try container.decodeIfPresent(String.self, forKey: .upperLetterKeyboard)
+        numberKeyboardImage = try Self.decodeImages(.numberKeyboardImage, from: container)
+        lowerLetterKeyboardImage = try Self.decodeImages(.lowerLetterKeyboardImage, from: container)
+        upperLetterKeyboardImage = try Self.decodeImages(.upperLetterKeyboardImage, from: container)
+    }
+
+    public func encrypt(password: String) throws -> String {
+        guard let uuid, !uuid.isEmpty else { throw CCZUError.missingData("数字键盘响应缺少 uuid") }
+        let lowerTemplate = "qwertyuiopasdfghjklzxcvbnm"
+        let upperLayout = upperLetterKeyboard ?? lowerLetterKeyboard?.uppercased() ?? ""
+        let lowerLayout = lowerLetterKeyboard ?? ""
+        var output = ""
+
+        for character in password {
+            if let index = "0123456789".firstIndex(of: character) {
+                let offset = "0123456789".distance(from: "0123456789".startIndex, to: index)
+                guard offset < numberKeyboard.count else { throw CCZUError.invalidResponse }
+                output.append(numberKeyboard[numberKeyboard.index(numberKeyboard.startIndex, offsetBy: offset)])
+            } else if let index = lowerTemplate.firstIndex(of: Character(character.lowercased())),
+                      character.isLowercase || character.isUppercase {
+                let offset = lowerTemplate.distance(from: lowerTemplate.startIndex, to: index)
+                let layout = character.isUppercase ? upperLayout : lowerLayout
+                guard offset < layout.count else { throw CCZUError.invalidResponse }
+                output.append(layout[layout.index(layout.startIndex, offsetBy: offset)])
+            } else {
+                throw CCZUError.unknown("密码字符 \(character) 不在当前安全键盘支持的数字/字母键位中")
+            }
+        }
+        return output + "$1$" + uuid
+    }
+
+    private static func decodeImages(
+        _ key: CodingKeys,
+        from container: KeyedDecodingContainer<CodingKeys>
+    ) throws -> [Data] {
+        let encodedImages = try container.decodeIfPresent([String].self, forKey: key) ?? []
+        return try encodedImages.map { encoded in
             guard let data = Data(base64Encoded: encoded) else {
-                throw DecodingError.dataCorruptedError(forKey: .numberKeyboardImage, in: container, debugDescription: "Invalid keyboard image")
+                throw DecodingError.dataCorruptedError(forKey: key, in: container, debugDescription: "Invalid keyboard image")
             }
             return data
         }
     }
+}
+
+struct CampusCardKeyboardResponse: Decodable, Sendable {
+    let code: Int
+    let data: CampusCardKeyboard
 }
 
 public struct CampusCardUser: Decodable, Sendable {

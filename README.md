@@ -167,7 +167,7 @@ let exams = try await client.getWebVPNExamArrangements(term: "26-27-1", examType
 print(grades.message.first?.courseName ?? "")      // 课程名称
 print(info.message.first?.studentNumber ?? "")     // 学号
 print(exams.first?.courseName ?? "")               // 考试课程
-```
+
 
 // 一卡通余额（Message<CardBalance>）：一网通办 ydmh/common/post/syykt
 let card = try await client.getWebVPNCardBalance()
@@ -289,27 +289,24 @@ if electricity.errcode == 0 {
 
 ### 新版电费与水卡
 
-新平台使用独立的 `CampusCardApplication`。已有 access token 时可以直接查询水卡；电费查询还需提供平台的 OAuth Basic Authorization：
+新平台使用独立的 `CampusCardApplication`。使用学号密码登录后，可查询水卡余额和宿舍电费：
 
 ```swift
-let app = CampusCardApplication(
-    client: client,
-    basicAuthorization: "Basic <平台提供的 Basic 凭据>",
-    accessToken: accessToken
-)
+let client = DefaultHTTPClient(username: "你的学号", password: "你的密码")
+let campusCard = CampusCardApplication(client: client)
+let user = try await campusCard.login(password: client.account.password)
+print("一卡通用户：\(user.name ?? "未知")")
 
-let cards = try await app.queryWaterCard().cards
-if let card = cards.first {
-    print("水卡余额：\(card.balance ?? 0)")
-}
+let cardBalance = try await campusCard.queryWaterCard()
+print("水卡余额：\(cardBalance.cards.first?.balance ?? 0)")
 
 let feeItemID = 429 // 以平台当前配置的 feeitemid 为准
-let campuses = try await app.getFeeOptions(feeItemID: feeItemID, level: 0)
+let campuses = try await campusCard.getFeeOptions(feeItemID: feeItemID, level: 0)
 let campus = campuses[0]
-let buildings = try await app.getFeeOptions(feeItemID: feeItemID, level: 1, campus: campus)
+let buildings = try await campusCard.getFeeOptions(feeItemID: feeItemID, level: 1, campus: campus)
 let building = buildings[0]
-let rooms = try await app.getFeeOptions(feeItemID: feeItemID, level: 2, campus: campus, building: building)
-let result = try await app.queryElectricity(
+let rooms = try await campusCard.getFeeOptions(feeItemID: feeItemID, level: 2, campus: campus, building: building)
+let result = try await campusCard.queryElectricity(
     feeItemID: feeItemID,
     campus: campus,
     building: building,
@@ -318,7 +315,21 @@ let result = try await app.queryElectricity(
 print("剩余电量：\(result.remainingElectricity ?? "未知")")
 ```
 
-平台通过动态数字键盘编码登录密码。可调用 `getNumberKeyboard()` 并使用应用侧的 H5 键盘编码器注入 `passwordEncoder`，再调用 `login(password:)`；若调用方已得到该接口所需的编码密码，也可直接调用 `login(encodedPassword:)`。Basic 凭据和抓包 token 不应硬编码到应用源码。
+如果登录已在 `WKWebView` 中完成，可将 `WKHTTPCookieStore` 返回的站点 Cookie 写入独立 `URLSessionConfiguration.ephemeral` 的 `httpCookieStorage`，再使用 Cookie 会话模式查询电费：
+
+```swift
+let configuration = URLSessionConfiguration.ephemeral
+for cookie in cookies {
+    configuration.httpCookieStorage?.setCookie(cookie)
+}
+let client = DefaultHTTPClient(account: .default, configuration: configuration)
+let app = CampusCardApplication(client: client, authenticationMode: .webSessionCookies)
+let campuses = try await app.getFeeOptions(feeItemID: 429, level: 0)
+```
+
+Cookie 会话模式由调用方负责提供有效 Cookie；它不会提交账号密码，也不会发送 OAuth Basic Authorization 或 bearer token。
+
+平台通过动态数字键盘编码登录密码。`login(password:)` 会自动按键位模板编码，并在服务端拒绝后按协议回退为“明文+键盘 UUID”；若调用方已经得到编码密码，可直接调用 `login(encodedPassword:)`。也可通过 `passwordEncoder` 覆盖默认编码实现。
 
 ### 图书馆选座
 

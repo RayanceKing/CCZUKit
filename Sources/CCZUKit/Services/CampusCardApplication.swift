@@ -2,24 +2,30 @@ import Foundation
 
 public typealias CampusCardPasswordEncoder = @Sendable (_ password: String, _ keyboard: CampusCardKeyboard) throws -> String
 
+public enum CampusCardAuthenticationMode: Sendable, Equatable {
+    case oauth
+    case webSessionCookies
+}
+
 @MainActor
 public final class CampusCardApplication {
     public let client: DefaultHTTPClient
     public let basicAuthorization: String?
     public let passwordEncoder: CampusCardPasswordEncoder?
+    public let authenticationMode: CampusCardAuthenticationMode
     public private(set) var accessToken: String?
     public private(set) var user: CampusCardUser?
 
     public init(
         client: DefaultHTTPClient,
-        basicAuthorization: String? = nil,
-        accessToken: String? = nil,
-        passwordEncoder: CampusCardPasswordEncoder? = nil
+        basicAuthorization: String? = CCZUConstants.CampusCard.oauthBasicAuthorization,
+        passwordEncoder: CampusCardPasswordEncoder? = nil,
+        authenticationMode: CampusCardAuthenticationMode = .oauth
     ) {
         self.client = client
         self.basicAuthorization = basicAuthorization
         self.passwordEncoder = passwordEncoder
-        self.accessToken = accessToken
+        self.authenticationMode = authenticationMode
     }
 
     public func getNumberKeyboard() async throws -> CampusCardKeyboard {
@@ -33,25 +39,45 @@ public final class CampusCardApplication {
         )
         let (data, response) = try await client.get(url: url, headers: baseHeaders())
         try validateHTTP(response)
-        return try decode(CampusCardKeyboard.self, from: data)
+        let result = try decode(CampusCardKeyboardResponse.self, from: data)
+        guard result.code == 200 else { throw CCZUError.unknown("获取一卡通安全键盘失败") }
+        return result.data
     }
 
     @discardableResult
     public func login(password: String) async throws -> CampusCardUser {
-        guard let passwordEncoder else {
-            throw CCZUError.missingData("需要注入一卡通 H5 数字键盘密码编码器，或使用 login(encodedPassword:) 提供已编码密码")
-        }
         let keyboard = try await getNumberKeyboard()
-        let encodedPassword = try passwordEncoder(password, keyboard)
-        return try await login(encodedPassword: encodedPassword)
+        let encodedPassword = try passwordEncoder?(password, keyboard) ?? keyboard.encrypt(password: password)
+        let fallbackPassword = password + "$1$" + (keyboard.uuid ?? "")
+        return try await login(encodedPassword: encodedPassword, fallbackPassword: fallbackPassword)
     }
 
     @discardableResult
     public func login(encodedPassword: String) async throws -> CampusCardUser {
+        return try await login(encodedPassword: encodedPassword, fallbackPassword: nil)
+    }
+
+    private func login(encodedPassword: String, fallbackPassword: String?) async throws -> CampusCardUser {
         let url = makeURL(path: CCZUConstants.CampusCard.oauthTokenPath)
+        let result = try await requestAccessToken(url: url, password: encodedPassword)
+        let tokenResponse: CampusCardTokenResponse
+        do {
+            try validateHTTP(result.response)
+            tokenResponse = try decode(CampusCardTokenResponse.self, from: result.data)
+        } catch {
+            guard let fallbackPassword, result.response.statusCode == 400 else { throw error }
+            let fallback = try await requestAccessToken(url: url, password: fallbackPassword)
+            try validateHTTP(fallback.response)
+            tokenResponse = try decode(CampusCardTokenResponse.self, from: fallback.data)
+        }
+        accessToken = tokenResponse.accessToken
+        return try await getCurrentUser()
+    }
+
+    private func requestAccessToken(url: URL, password: String) async throws -> (data: Data, response: HTTPURLResponse) {
         let fields = [
             ("username", client.account.username),
-            ("password", encodedPassword),
+            ("password", password),
             ("grant_type", "password"),
             ("scope", "all"),
             ("loginFrom", "h5"),
@@ -59,15 +85,7 @@ public final class CampusCardApplication {
             ("device_token", "h5"),
             ("synAccessSource", CCZUConstants.CampusCard.accessSource)
         ]
-        let (data, response) = try await client.post(
-            url: url,
-            headers: authHeaders(),
-            body: formEncoded(fields)
-        )
-        try validateHTTP(response)
-        let tokenResponse = try decode(CampusCardTokenResponse.self, from: data)
-        accessToken = tokenResponse.accessToken
-        return try await getCurrentUser()
+        return try await client.post(url: url, headers: authHeaders(), body: formEncoded(fields))
     }
 
     public func getCurrentUser() async throws -> CampusCardUser {
@@ -200,6 +218,7 @@ public final class CampusCardApplication {
         [
             "Accept": "application/json, text/plain, */*",
             "synAccessSource": CCZUConstants.CampusCard.accessSource,
+            "synjones-agent": CCZUConstants.CampusCard.accessSource,
             "Referer": "\(CCZUConstants.CampusCard.baseURL.absoluteString)/"
         ]
     }
@@ -215,6 +234,9 @@ public final class CampusCardApplication {
     }
 
     private func bearerHeaders() throws -> [String: String] {
+        if authenticationMode == .webSessionCookies {
+            return baseHeaders()
+        }
         guard let accessToken else { throw CCZUError.notLoggedIn }
         var headers = baseHeaders()
         headers["synjones-auth"] = "bearer \(accessToken)"
@@ -222,11 +244,16 @@ public final class CampusCardApplication {
     }
 
     private func chargeHeaders(contentType: String? = nil) throws -> [String: String] {
-        guard let basicAuthorization, !basicAuthorization.isEmpty else {
-            throw CCZUError.missingData("查询电费需要配置 charge Basic Authorization")
+        var headers: [String: String]
+        if authenticationMode == .webSessionCookies {
+            headers = baseHeaders()
+        } else {
+            guard let basicAuthorization, !basicAuthorization.isEmpty else {
+                throw CCZUError.missingData("查询电费需要配置 charge Basic Authorization")
+            }
+            headers = try bearerHeaders()
+            headers["Authorization"] = basicAuthorization
         }
-        var headers = try bearerHeaders()
-        headers["Authorization"] = basicAuthorization
         headers["Origin"] = CCZUConstants.CampusCard.baseURL.absoluteString
         headers["Referer"] = "\(CCZUConstants.CampusCard.baseURL.absoluteString)/charge-app/"
         if let contentType { headers["Content-Type"] = contentType }

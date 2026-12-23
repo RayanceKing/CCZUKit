@@ -1,7 +1,93 @@
 import XCTest
 @testable import CCZUKit
 
+private final class CampusCardMockProtocol: URLProtocol, @unchecked Sendable {
+    static var requestHandler: ((URLRequest) -> (Int, String))?
+
+    static func bodyData(for request: URLRequest) -> Data? {
+      if let httpBody = request.httpBody { return httpBody }
+      guard let stream = request.httpBodyStream else { return nil }
+      stream.open()
+      defer { stream.close() }
+      var data = Data()
+      var buffer = [UInt8](repeating: 0, count: 1024)
+      while stream.hasBytesAvailable {
+        let count = stream.read(&buffer, maxLength: buffer.count)
+        if count <= 0 { break }
+        data.append(buffer, count: count)
+      }
+      return data
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let (status, body) = Self.requestHandler?(request) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        let response = HTTPURLResponse(
+            url: request.url!,
+            statusCode: status,
+            httpVersion: nil,
+            headerFields: ["Content-Type": "application/json"]
+        )!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+@MainActor
 final class CampusCardTests: XCTestCase {
+  func testLoginUsesKeyboardPasswordAndFallsBackWithUUID() async throws {
+    let keyboard = #"{"code":200,"data":{"uuid":"keyboard-id","numberKeyboard":"9876543210","lowerLetterKeyboard":"zyxwvutsrqponmlkjihgfedcba","upperLetterKeyboard":"ZYXWVUTSRQPONMLKJIHGFEDCBA","numberKeyboardImage":[]}}"#
+    var tokenRequestBodies: [[String: String]] = []
+    var tokenRequestHeaders: [String: String] = [:]
+    CampusCardMockProtocol.requestHandler = { request in
+      switch request.url?.path {
+      case "/berserker-secure/keyboard":
+        return (200, keyboard)
+      case "/berserker-auth/oauth/token":
+        let body = CampusCardMockProtocol.bodyData(for: request) ?? Data()
+        let form = String(decoding: body, as: UTF8.self)
+        let fields = URLComponents(string: "https://local.invalid/?\(form)")?.queryItems ?? []
+        tokenRequestBodies.append(Dictionary(fields.map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first }))
+        tokenRequestHeaders = Dictionary(uniqueKeysWithValues: (request.allHTTPHeaderFields ?? [:]).map { ($0.key.lowercased(), $0.value) })
+        if tokenRequestBodies.count == 1 {
+          return (400, #"{"code":8017,"message":"密码格式错误"}"#)
+        }
+        return (200, #"{"access_token":"campus-token","token_type":"bearer"}"#)
+      case "/berserker-base/user":
+        return (200, #"{"code":200,"success":true,"data":{"id":7,"account":"student","name":"Student","sno":"student"},"msg":"操作成功"}"#)
+      default:
+        return (404, #"{}"#)
+      }
+    }
+    defer { CampusCardMockProtocol.requestHandler = nil }
+
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [CampusCardMockProtocol.self]
+    let client = DefaultHTTPClient(
+      account: Account(username: "student", password: "password"),
+      configuration: configuration
+    )
+    let app = CampusCardApplication(client: client)
+    let user = try await app.login(password: "Az9")
+
+    XCTAssertEqual(user.account, "student")
+    XCTAssertEqual(tokenRequestBodies.count, 2)
+    XCTAssertEqual(tokenRequestBodies.first?["password"], "Pg0$1$keyboard-id")
+    XCTAssertEqual(tokenRequestBodies.last?["password"], "Az9$1$keyboard-id")
+    XCTAssertEqual(tokenRequestBodies.last?["username"], "student")
+    XCTAssertEqual(tokenRequestBodies.last?["grant_type"], "password")
+    XCTAssertEqual(tokenRequestHeaders["authorization"], CCZUConstants.CampusCard.oauthBasicAuthorization)
+    XCTAssertEqual(tokenRequestHeaders["synjones-agent"], "h5")
+  }
+
     func testDecodesWaterCardBalance() throws {
         let data = Data("""
         {
@@ -67,10 +153,53 @@ final class CampusCardTests: XCTestCase {
 
     func testDecodesDynamicKeyboardImages() throws {
         let data = Data("""
-        {"numberKeyboard":"0123456789","numberKeyboardImage":["AQID"]}
+        {
+          "code": 200,
+          "data": {
+            "uuid": "keyboard-id",
+            "numberKeyboard": "9876543210",
+            "lowerLetterKeyboard": "zyxwvutsrqponmlkjihgfedcba",
+            "upperLetterKeyboard": "ZYXWVUTSRQPONMLKJIHGFEDCBA",
+            "numberKeyboardImage": ["AQID"],
+            "lowerLetterKeyboardImage": [],
+            "upperLetterKeyboardImage": []
+          }
+        }
         """.utf8)
-        let keyboard = try JSONDecoder().decode(CampusCardKeyboard.self, from: data)
-        XCTAssertEqual(keyboard.numberKeyboard, "0123456789")
+        let response = try JSONDecoder().decode(CampusCardKeyboardResponse.self, from: data)
+        let keyboard = response.data
+        XCTAssertEqual(keyboard.numberKeyboard, "9876543210")
         XCTAssertEqual(keyboard.numberKeyboardImage, [Data([1, 2, 3])])
+        XCTAssertEqual(try keyboard.encrypt(password: "Az9"), "Pg0$1$keyboard-id")
+    }
+
+    func testCookieAuthenticationUsesWebSessionCookiesForElectricityOptions() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        let cookieStorage = configuration.httpCookieStorage!
+        let cookie = HTTPCookie(properties: [
+            .domain: "yktwx.cczu.edu.cn",
+            .path: "/",
+            .name: "session",
+            .value: "test-session",
+            .secure: "TRUE"
+        ])!
+        cookieStorage.setCookie(cookie)
+
+        configuration.httpCookieStorage = cookieStorage
+        configuration.protocolClasses = [CampusCardMockProtocol.self]
+        var capturedRequest: URLRequest?
+        CampusCardMockProtocol.requestHandler = { request in
+            capturedRequest = request
+            return (200, #"{"msg":"success","code":200,"map":{"data":[]}}"#)
+        }
+        defer { CampusCardMockProtocol.requestHandler = nil }
+
+        let client = DefaultHTTPClient(account: .default, configuration: configuration)
+        let app = CampusCardApplication(client: client, authenticationMode: .webSessionCookies)
+        _ = try await app.getFeeOptions(feeItemID: 429, level: 0)
+
+        XCTAssertEqual(capturedRequest?.value(forHTTPHeaderField: "Cookie"), "session=test-session")
+        XCTAssertNil(capturedRequest?.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertNil(capturedRequest?.value(forHTTPHeaderField: "synjones-auth"))
     }
 }
