@@ -8,7 +8,7 @@ extension JwqywxApplication {
         guard let stuNum = studentNumber else { throw CCZUError.notLoggedIn }
 
         // 先尝试读取磁盘缓存
-        if !forceRefresh, let disk = try? loadTrainingPlanFromDisk(studentNumber: stuNum) {
+        if !forceRefresh, let disk = TrainingPlanDiskCache.load(studentNumber: stuNum) {
             trainingPlanCache = disk
             return disk
         }
@@ -44,7 +44,7 @@ extension JwqywxApplication {
             plan = try TrainingPlanParser.parse(from: data, basicInfo: info)
         }
         trainingPlanCache = plan
-        try? saveTrainingPlanToDisk(plan, studentNumber: stuNum)
+        TrainingPlanDiskCache.save(plan, studentNumber: stuNum)
         return plan
     }
 
@@ -60,33 +60,44 @@ extension JwqywxApplication {
         trainingPlanCache = nil
     }
 
-    // MARK: - 磁盘缓存帮助
-    private func cacheURL(studentNumber: String) throws -> URL {
-        let fm = FileManager.default
-        let dir = try fm.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent(CCZUConstants.Jwqywx.cacheDirectoryName, isDirectory: true)
-        if !fm.fileExists(atPath: dir.path) {
-            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        }
-        return dir.appendingPathComponent("\(CCZUConstants.Jwqywx.trainingPlanCachePrefix)\(studentNumber)\(CCZUConstants.Jwqywx.trainingPlanCacheExtension)")
-    }
-
-    private func saveTrainingPlanToDisk(_ plan: TrainingPlan, studentNumber: String) throws {
-        let url = try cacheURL(studentNumber: studentNumber)
-        let data = try JSONEncoder().encode(plan)
-        try data.write(to: url, options: .atomic)
-    }
-
-    private func loadTrainingPlanFromDisk(studentNumber: String) throws -> TrainingPlan? {
-        let url = try cacheURL(studentNumber: studentNumber)
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        let data = try Data(contentsOf: url)
-        return try JSONDecoder().decode(TrainingPlan.self, from: data)
-    }
-
     /// 删除磁盘缓存
     public func deleteTrainingPlanDiskCache() {
-        guard let stuNum = studentNumber, let url = try? cacheURL(studentNumber: stuNum) else { return }
+        guard let stuNum = studentNumber else { return }
+        TrainingPlanDiskCache.remove(studentNumber: stuNum)
+    }
+}
+
+/// 培养方案磁盘缓存（按学号存储），供页面在发起网络请求前同步读取
+public enum TrainingPlanDiskCache {
+    private static func cacheURL(studentNumber: String) -> URL? {
+        let fm = FileManager.default
+        guard let base = try? fm.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else {
+            return nil
+        }
+        let dir = base.appendingPathComponent(CCZUConstants.Jwqywx.cacheDirectoryName, isDirectory: true)
+        if !fm.fileExists(atPath: dir.path) {
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        let trimmed = studentNumber.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return dir.appendingPathComponent("\(CCZUConstants.Jwqywx.trainingPlanCachePrefix)\(trimmed)\(CCZUConstants.Jwqywx.trainingPlanCacheExtension)")
+    }
+
+    public static func load(studentNumber: String) -> TrainingPlan? {
+        guard let url = cacheURL(studentNumber: studentNumber),
+              FileManager.default.fileExists(atPath: url.path),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(TrainingPlan.self, from: data)
+    }
+
+    public static func save(_ plan: TrainingPlan, studentNumber: String) {
+        guard let url = cacheURL(studentNumber: studentNumber),
+              let data = try? JSONEncoder().encode(plan) else { return }
+        try? data.write(to: url, options: .atomic)
+    }
+
+    public static func remove(studentNumber: String) {
+        guard let url = cacheURL(studentNumber: studentNumber) else { return }
         try? FileManager.default.removeItem(at: url)
     }
 }
