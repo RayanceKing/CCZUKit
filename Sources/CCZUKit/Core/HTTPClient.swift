@@ -33,17 +33,36 @@ public final class DefaultHTTPClient: HTTPClient, @unchecked Sendable {
     public let account: Account
     public let session: URLSession
     public let properties: PropertyStorage
+    /// 每个客户端独立的 Cookie 存储。
+    ///
+    /// 不能使用 `HTTPCookieStorage.shared`：图书馆选座等独立系统的 CAS 登录会清理 /
+    /// 覆盖 `cczu.edu.cn` 下的 TGT/Cookie，导致教务 SSO 会话被其他账号覆盖。
+    public let cookieStorage: HTTPCookieStorage
 
     public init(account: Account, configuration: URLSessionConfiguration = .default) {
         self.account = account
 
-        configuration.timeoutIntervalForRequest = 20
-        configuration.timeoutIntervalForResource = 30
-        configuration.httpCookieAcceptPolicy = .always
-        configuration.httpShouldSetCookies = true
-        configuration.httpCookieStorage = HTTPCookieStorage.shared
+        // 调用方自带独立 Cookie 存储（如 .ephemeral）时沿用；否则改为独立的 ephemeral 会话，
+        // 让每个客户端拥有互不干扰的内存 Cookie 存储。
+        let resolvedConfiguration: URLSessionConfiguration
+        if let storage = configuration.httpCookieStorage, storage !== HTTPCookieStorage.shared {
+            resolvedConfiguration = configuration
+        } else {
+            let isolated = URLSessionConfiguration.ephemeral
+            isolated.protocolClasses = configuration.protocolClasses
+            isolated.httpAdditionalHeaders = configuration.httpAdditionalHeaders
+            isolated.requestCachePolicy = configuration.requestCachePolicy
+            isolated.allowsCellularAccess = configuration.allowsCellularAccess
+            resolvedConfiguration = isolated
+        }
+        resolvedConfiguration.timeoutIntervalForRequest = 20
+        resolvedConfiguration.timeoutIntervalForResource = 30
+        resolvedConfiguration.httpCookieAcceptPolicy = .always
+        resolvedConfiguration.httpShouldSetCookies = true
 
-        self.session = URLSession(configuration: configuration)
+        let session = URLSession(configuration: resolvedConfiguration)
+        self.session = session
+        self.cookieStorage = session.configuration.httpCookieStorage ?? HTTPCookieStorage.shared
         self.properties = PropertyStorage()
     }
 

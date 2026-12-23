@@ -1,0 +1,107 @@
+1|#||4|2791|updatePanel|UpdatePanel2|
+                    <select name="DDxq" id="DDxq" class="form-control input-sm margin5" style="width:98%;">
+	<option value="26-27-1">26-27-1</option>
+	<option selected="selected" value="25-26-2">25-26-2</option>
+	<option value="25-26-1">25-26-1</option>
+	<option value="24-25-2">24-25-2</option>
+	<option value="24-25-1">24-25-1</option>
+	<option value="23-24-2">23-24-2</option>
+	<option value="23-24-1">23-24-1</option>
+	<option value="22-23-2">22-23-2</option>
+	<option value="22-23-1">22-23-1</option>
+	<option value="21-22-2">21-22-2</option>
+	<option value="21-22-1">21-22-1</option>
+	<option value="20-21-2">20-21-2</option>
+	<option value="20-21-1">20-21-1</option>
+	<option value="19-20-2">19-20-2</option>
+	<option value="19-20-1">19-20-1</option>
+	<option value="18-19-2">18-19-2</option>
+	<option value="18-19-1">18-19-1</option>
+	<option value="17-18-2">17-18-2</option>
+	<option value="17-18-1">17-18-1</option>
+	<option value="16-17-2">16-17-2</option>
+	<option value="16-17-1">16-17-1</option>
+	<option value="15-16-2">15-16-2</option>
+	<option value="15-16-1">15-16-1</option>
+	<option value="14-15-2">14-15-2</option>
+	<option value="14-15-1">14-15-1</option>
+	<option value="13-14-2">13-14-2</option>
+	<option value="13-14-1">13-14-1</option>
+	<option value="12-13-2">12-13-2</option>
+	<option value="12-13-1">12-13-1</option>
+	<option value="11-12-2">11-12-2</option>
+	<option value="11-12-1">11-12-1</option>
+	<option value="10-11-2">10-11-2</option>
+	<option value="10-11-1">10-11-1</option>
+	<option value="09-10-2">09-10-2</option>
+	<option value="09-10-1">09-10-1</option>
+	<option value="08-09-2">08-09-2</option>
+	<option value="08-09-1">08-09-1</option>
+	<option value="07-08-2">07-08-2</option>
+	<option value="07-08-1">07-08-1</option>
+	<option value="06-07-2">06-07-2</option>
+	<option value="06-07-1">06-07-1</option>
+	<option value="05-06-2">05-06-2</option>
+	<option value="05-06-1">05-06-1</option>
+	<option value="04-05-2">04-05-2</option>
+	<option value="04-05-1">04-05-1</option>
+	<option value="03-04-2">03-04-2</option>
+	<option value="03-04-1">03-04-1</option>
+	<option value="02-03-2">02-03-2</option>
+	<option value="02-03-1">02-03-1</option>
+	<option value="01-02-2">01-02-2</option>
+	<option value="01-02-1">01-02-1</option>
+	<option value="00-01-2">00-01-2</option>
+	<option value="00-01-1">00-01-1</option>
+	<option value="99-00-2">99-00-2</option>
+	<option value="99-00-1">99-00-1</option>
+	<option value="98-99-2">98-99-2</option>
+	<option value="98-99-1">98-99-1</option>
+	<option value="97-98-2">97-98-2</option>
+	<option value="97-98-1">97-98-1</option>
+	<option value="96-97-2">96-97-2</option>
+	<option value="96-97-1">96-97-1</option>
+
+</select>
+                        |133|updatePanel|UpdatePanel3|
+                            <input type="submit" name="Btcx" value="查询" id="Btcx" class="btn btn-info" />
+                        |79|updatePanel|UpdatePanel1|
+                                <div>
+
+</div>
+                            |4122|updatePanel|UpdatePanel4|
+                        <div>
+	<table class="table table-bordered  table-hover table-striped" cellspacing="0" rules="all" border="1" id="GVxkkb" style="font-size:9pt;width:98%;border-collapse:collapse;left: 2px; top: 3px">
+		<tr class="dg1-header2">
+			<th scope="col">节次</th><th scope="col">星期一</th><th scope="col">星期二</th><th scope="col">星期三</th><th scope="col">星期四</th><th scope="col">星期五</th><th scope="col">星期六</th><th scope="col">星期日</th>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">1</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">2</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">3</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">4</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">5</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">6</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">7</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">8</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">9</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">10</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">11</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">12</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr>
+	</table>
+</div>
+                            |151|updatePanel|UpdatePanel5|
+                    <textarea name="TextBox1" rows="2" cols="20" id="TextBox1" style="height:60px;width:98%;">
+</textarea>
+                        |4204|hiddenField|__VIEWSTATE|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|8|hiddenField|__VIEWSTATEGENERATOR|A15E92FB|1|hiddenField|__SCROLLPOSITIONX|0|1|hiddenField|__SCROLLPOSITIONY|0|0|hiddenField|__EVENTTARGET||0|hiddenField|__EVENTARGUMENT||0|hiddenField|__VIEWSTATEENCRYPTED||0|asyncPostBackControlIDs|||0|postBackControlIDs|||74|updatePanelIDs||tUpdatePanel2,,tUpdatePanel3,,tUpdatePanel1,,tUpdatePanel4,,tUpdatePanel5,|0|childUpdatePanelIDs|||69|panelsToRefreshIDs||UpdatePanel2,,UpdatePanel3,,UpdatePanel1,,UpdatePanel4,,UpdatePanel5,|2|asyncPostBackTimeout||90|19|formAction||./cx_kb_xsgrkb.aspx|8|pageTitle||教务管理信息系统|

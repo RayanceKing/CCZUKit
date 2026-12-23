@@ -1,0 +1,35 @@
+1|#||4|147|updatePanel|UpdatePanel3|
+                                <input type="submit" name="Btcxap" value="查询安排" id="Btcxap" class="btn btn-info" />
+                            |4280|updatePanel|UpdatePanel2|
+                                    <div>
+	<table class="table table-bordered  table-hover table-striped" cellspacing="0" rules="all" border="1" id="GVkssj" style="font-size:9pt;width:98%;border-collapse:collapse;z-index: 101; left: 0px; top: 4px">
+		<tr class="dg1-header2">
+			<th scope="col">校区</th><th scope="col">课程代码</th><th scope="col">课程名称</th><th scope="col">考试班级</th><th scope="col">考试时间</th><th scope="col">考试地点</th><th scope="col">备注</th><th scope="col">类型</th>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">4A151063</td><td style="width:15%;">问题求解与程序设计(上)[辅导重修]</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">4A290073</td><td style="width:15%;">数据库原理及应用(双语)[辅导重修]</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">4A571047</td><td style="width:15%;">企业实训1(Web项目实习)</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">4A572047</td><td style="width:15%;">企业实训2(移动互联技术综合实习</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">4A573047</td><td style="width:15%;">企业实训3(互联网运维实践)</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">4C130083</td><td style="width:15%;">数据结构与算法分析[辅导重修]</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">51750053</td><td style="width:15%;">石化智能信息系统工程</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">53012101</td><td style="width:15%;">高等数学(一)(下)[跟班重修]</td><td style="width:15%;">西太湖重修班</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">53052061</td><td style="width:15%;">大学物理(下)[辅导重修]</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">72487011</td><td style="width:15%;">形势与政策(7)</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">7T017007</td><td style="width:15%;">第二课堂实践(7)</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:6%;">西太湖校区</td><td style="width:8%;">99033007</td><td style="width:15%;">体育健康标准辅导测试(3)</td><td style="width:15%;">计算机231</td><td style="width:15%;">&nbsp;</td><td style="width:10%;">&nbsp;</td><td style="width:8%;">&nbsp;</td><td style="width:8%;">&nbsp;</td>
+		</tr>
+	</table>
+</div>
+                                |
