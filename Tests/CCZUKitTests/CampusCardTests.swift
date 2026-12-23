@@ -173,7 +173,7 @@ final class CampusCardTests: XCTestCase {
         XCTAssertEqual(try keyboard.encrypt(password: "Az9"), "Pg0$1$keyboard-id")
     }
 
-    func testCookieAuthenticationUsesWebSessionCookiesForElectricityOptions() async throws {
+    func testCookieAuthenticationDoesNotManuallyInjectCookieOrOAuthHeaders() async throws {
         let configuration = URLSessionConfiguration.ephemeral
         let cookieStorage = configuration.httpCookieStorage!
         let cookie = HTTPCookie(properties: [
@@ -185,7 +185,6 @@ final class CampusCardTests: XCTestCase {
         ])!
         cookieStorage.setCookie(cookie)
 
-        configuration.httpCookieStorage = cookieStorage
         configuration.protocolClasses = [CampusCardMockProtocol.self]
         var capturedRequest: URLRequest?
         CampusCardMockProtocol.requestHandler = { request in
@@ -198,7 +197,7 @@ final class CampusCardTests: XCTestCase {
         let app = CampusCardApplication(client: client, authenticationMode: .webSessionCookies)
         _ = try await app.getFeeOptions(feeItemID: 429, level: 0)
 
-        XCTAssertEqual(capturedRequest?.value(forHTTPHeaderField: "Cookie"), "session=test-session")
+        XCTAssertNil(capturedRequest?.value(forHTTPHeaderField: "Cookie"))
         XCTAssertNil(capturedRequest?.value(forHTTPHeaderField: "Authorization"))
         XCTAssertNil(capturedRequest?.value(forHTTPHeaderField: "synjones-auth"))
     }

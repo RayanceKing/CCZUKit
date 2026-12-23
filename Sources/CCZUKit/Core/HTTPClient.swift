@@ -91,12 +91,6 @@ public final class DefaultHTTPClient: HTTPClient, @unchecked Sendable {
                 request.setValue(value, forHTTPHeaderField: key)
             }
         }
-        if request.value(forHTTPHeaderField: "Cookie") == nil,
-           let cookies = cookieStorage.cookies(for: url),
-           let cookieHeader = HTTPCookie.requestHeaderFields(with: cookies)["Cookie"] {
-            request.setValue(cookieHeader, forHTTPHeaderField: "Cookie")
-        }
-
         do {
             let (data, response) = try await session.data(for: request)
             guard let response = response as? HTTPURLResponse else { throw CCZUError.invalidResponse }
