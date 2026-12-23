@@ -1,0 +1,137 @@
+1|#||4|2791|updatePanel|UpdatePanel2|
+                    <select name="DDxq" id="DDxq" class="form-control input-sm margin5" style="width:98%;">
+	<option selected="selected" value="26-27-1">26-27-1</option>
+	<option value="25-26-2">25-26-2</option>
+	<option value="25-26-1">25-26-1</option>
+	<option value="24-25-2">24-25-2</option>
+	<option value="24-25-1">24-25-1</option>
+	<option value="23-24-2">23-24-2</option>
+	<option value="23-24-1">23-24-1</option>
+	<option value="22-23-2">22-23-2</option>
+	<option value="22-23-1">22-23-1</option>
+	<option value="21-22-2">21-22-2</option>
+	<option value="21-22-1">21-22-1</option>
+	<option value="20-21-2">20-21-2</option>
+	<option value="20-21-1">20-21-1</option>
+	<option value="19-20-2">19-20-2</option>
+	<option value="19-20-1">19-20-1</option>
+	<option value="18-19-2">18-19-2</option>
+	<option value="18-19-1">18-19-1</option>
+	<option value="17-18-2">17-18-2</option>
+	<option value="17-18-1">17-18-1</option>
+	<option value="16-17-2">16-17-2</option>
+	<option value="16-17-1">16-17-1</option>
+	<option value="15-16-2">15-16-2</option>
+	<option value="15-16-1">15-16-1</option>
+	<option value="14-15-2">14-15-2</option>
+	<option value="14-15-1">14-15-1</option>
+	<option value="13-14-2">13-14-2</option>
+	<option value="13-14-1">13-14-1</option>
+	<option value="12-13-2">12-13-2</option>
+	<option value="12-13-1">12-13-1</option>
+	<option value="11-12-2">11-12-2</option>
+	<option value="11-12-1">11-12-1</option>
+	<option value="10-11-2">10-11-2</option>
+	<option value="10-11-1">10-11-1</option>
+	<option value="09-10-2">09-10-2</option>
+	<option value="09-10-1">09-10-1</option>
+	<option value="08-09-2">08-09-2</option>
+	<option value="08-09-1">08-09-1</option>
+	<option value="07-08-2">07-08-2</option>
+	<option value="07-08-1">07-08-1</option>
+	<option value="06-07-2">06-07-2</option>
+	<option value="06-07-1">06-07-1</option>
+	<option value="05-06-2">05-06-2</option>
+	<option value="05-06-1">05-06-1</option>
+	<option value="04-05-2">04-05-2</option>
+	<option value="04-05-1">04-05-1</option>
+	<option value="03-04-2">03-04-2</option>
+	<option value="03-04-1">03-04-1</option>
+	<option value="02-03-2">02-03-2</option>
+	<option value="02-03-1">02-03-1</option>
+	<option value="01-02-2">01-02-2</option>
+	<option value="01-02-1">01-02-1</option>
+	<option value="00-01-2">00-01-2</option>
+	<option value="00-01-1">00-01-1</option>
+	<option value="99-00-2">99-00-2</option>
+	<option value="99-00-1">99-00-1</option>
+	<option value="98-99-2">98-99-2</option>
+	<option value="98-99-1">98-99-1</option>
+	<option value="97-98-2">97-98-2</option>
+	<option value="97-98-1">97-98-1</option>
+	<option value="96-97-2">96-97-2</option>
+	<option value="96-97-1">96-97-1</option>
+
+</select>
+                        |133|updatePanel|UpdatePanel3|
+                            <input type="submit" name="Btcx" value="查询" id="Btcx" class="btn btn-info" />
+                        |6686|updatePanel|UpdatePanel1|
+                                <div>
+	<table class="table table-bordered  table-hover table-striped" cellspacing="0" rules="all" border="1" id="GVxkall" style="font-size:9pt;width:98%;border-collapse:collapse;">
+		<tr class="dg1-header2">
+			<th scope="col">课程代码</th><th scope="col">课程名称</th><th scope="col">课程模块</th><th scope="col">类别</th><th scope="col">学分</th><th scope="col">上课教师</th><th scope="col">选课类别</th><th scope="col">上课班级</th><th scope="col">授课计划</th>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">4A151063</td><td style="width:20%;">问题求解与程序设计(上)</td><td style="width:10%;">&nbsp;</td><td style="width:5%;">B1</td><td style="width:5%;">3</td><td style="width:10%;">张伟 联系电话：联系方式：13800000011</td><td style="width:10%;">辅导重修</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$0&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">4A290073</td><td style="width:20%;">数据库原理及应用(双语)</td><td style="width:10%;">&nbsp;</td><td style="width:5%;">B1</td><td style="width:5%;">3.5</td><td style="width:10%;">王芳 联系电话：联系方式：13800000012</td><td style="width:10%;">辅导重修</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$1&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">4A571047</td><td style="width:20%;">企业实训1(Web项目实习)</td><td style="width:10%;">计算机应用方向</td><td style="width:5%;">S</td><td style="width:5%;">3</td><td style="width:10%;">苏兵</td><td style="width:10%;">正常修读</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$2&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">4A572047</td><td style="width:20%;">企业实训2(移动互联技术综合实习</td><td style="width:10%;">计算机应用方向</td><td style="width:5%;">S</td><td style="width:5%;">3</td><td style="width:10%;">王澄</td><td style="width:10%;">正常修读</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$3&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">4A573047</td><td style="width:20%;">企业实训3(互联网运维实践)</td><td style="width:10%;">计算机应用方向</td><td style="width:5%;">S</td><td style="width:5%;">3</td><td style="width:10%;">庄丽华;石林</td><td style="width:10%;">正常修读</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$4&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">4C130083</td><td style="width:20%;">数据结构与算法分析</td><td style="width:10%;">&nbsp;</td><td style="width:5%;">B1</td><td style="width:5%;">4</td><td style="width:10%;">刘洋 联系电话：联系方式：13800000013</td><td style="width:10%;">辅导重修</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$5&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">51750053</td><td style="width:20%;">石化智能信息系统工程</td><td style="width:10%;">&nbsp;</td><td style="width:5%;">C1</td><td style="width:5%;">2.5</td><td style="width:10%;">韩峰</td><td style="width:10%;">正常修读</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$6&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">53052061</td><td style="width:20%;">大学物理(下)</td><td style="width:10%;">&nbsp;</td><td style="width:5%;">A1</td><td style="width:5%;">3</td><td style="width:10%;">陈静 联系电话：联系方式：13800000014</td><td style="width:10%;">辅导重修</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$7&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">72487011</td><td style="width:20%;">形势与政策(7)</td><td style="width:10%;">&nbsp;</td><td style="width:5%;">A1</td><td style="width:5%;">0.25</td><td style="width:10%;">陆恒;蒋卓宸</td><td style="width:10%;">正常修读</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$8&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">7T017007</td><td style="width:20%;">第二课堂实践(7)</td><td style="width:10%;">&nbsp;</td><td style="width:5%;">S</td><td style="width:5%;">0</td><td style="width:10%;">&nbsp;</td><td style="width:10%;">正常修读</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$9&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">99033007</td><td style="width:20%;">体育健康标准辅导测试(3)</td><td style="width:10%;">&nbsp;</td><td style="width:5%;">S</td><td style="width:5%;">0</td><td style="width:10%;">&nbsp;</td><td style="width:10%;">正常修读</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$10&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">99250030</td><td style="width:20%;">中外经典音乐剧鉴赏</td><td style="width:10%;">&nbsp;</td><td style="width:5%;">E14</td><td style="width:5%;">1</td><td style="width:10%;">江逸</td><td style="width:10%;">公共选修</td><td style="width:25%;">计算机231</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$11&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr><tr class="dg1-item">
+			<td style="width:10%;">53012101</td><td style="width:20%;">高等数学(一)(下)</td><td style="width:10%;">&nbsp;</td><td style="width:5%;">A1</td><td style="width:5%;">5</td><td style="width:10%;">俞亚娟</td><td style="width:10%;">跟班重修</td><td style="width:25%;">西太湖重修班</td><td><input type="button" value="授课计划" onclick="javascript:__doPostBack(&#39;GVxkall&#39;,&#39;Select$12&#39;)" class="btn btn-primary btn-xs" style="width:68px;" /></td>
+		</tr>
+	</table>
+</div>
+                            |4316|updatePanel|UpdatePanel4|
+                        <div>
+	<table class="table table-bordered  table-hover table-striped" cellspacing="0" rules="all" border="1" id="GVxkkb" style="font-size:9pt;width:98%;border-collapse:collapse;left: 2px; top: 3px">
+		<tr class="dg1-header2">
+			<th scope="col">节次</th><th scope="col">星期一</th><th scope="col">星期二</th><th scope="col">星期三</th><th scope="col">星期四</th><th scope="col">星期五</th><th scope="col">星期六</th><th scope="col">星期日</th>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">1</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">2</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">高等数学(一)(下) X立德楼1阶  4-15/</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">3</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">形势与政策(7) X立德楼8阶  7-8,/</td><td style="width:12%;">高等数学(一)(下) X立德楼1阶  4-15/</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">4</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">形势与政策(7) X立德楼8阶  7-8,/</td><td style="width:12%;">高等数学(一)(下) X立德楼1阶  4-15/</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">5</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">6</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">石化智能信息系统工程 X立德楼1阶  1-10/</td><td style="width:12%;">石化智能信息系统工程 X立功楼8阶  1-10/</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">7</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">石化智能信息系统工程 X立德楼1阶  1-10/</td><td style="width:12%;">石化智能信息系统工程 X立功楼8阶  1-10/</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">8</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">9</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">10</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">中外经典音乐剧鉴赏 X立德楼1阶   4-13/</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">11</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">中外经典音乐剧鉴赏 X立德楼1阶   4-13/</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr><tr class="dg1-item">
+			<td style="width:4%;">12</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td><td style="width:12%;">&nbsp;</td>
+		</tr>
+	</table>
+</div>
+                            |151|updatePanel|UpdatePanel5|
+                    <textarea name="TextBox1" rows="2" cols="20" id="TextBox1" style="height:60px;width:98%;">
+</textarea>
+                        |0|hiddenField|__EVENTTARGET||0|hiddenField|__EVENTARGUMENT||8920|hiddenField|__VIEWSTATE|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|8|hiddenField|__VIEWSTATEGENERATOR|A15E92FB|1|hiddenField|__SCROLLPOSITIONX|0|1|hiddenField|__SCROLLPOSITIONY|0|0|hiddenField|__VIEWSTATEENCRYPTED||0|asyncPostBackControlIDs|||0|postBackControlIDs|||74|updatePanelIDs||tUpdatePanel2,,tUpdatePanel3,,tUpdatePanel1,,tUpdatePanel4,,tUpdatePanel5,|0|childUpdatePanelIDs|||69|panelsToRefreshIDs||UpdatePanel2,,UpdatePanel3,,UpdatePanel1,,UpdatePanel4,,UpdatePanel5,|2|asyncPostBackTimeout||90|19|formAction||./cx_kb_xsgrkb.aspx|8|pageTitle||教务管理信息系统|

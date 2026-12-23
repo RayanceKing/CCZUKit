@@ -31,7 +31,10 @@ let package = Package(
         ),
         .testTarget(
             name: "CCZUKitTests",
-            dependencies: ["CCZUKit"]
+            dependencies: ["CCZUKit"],
+            resources: [
+                .copy("Fixtures")
+            ]
         ),
     ]
 )

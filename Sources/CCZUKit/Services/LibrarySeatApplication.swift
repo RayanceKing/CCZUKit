@@ -358,32 +358,11 @@ public final class LibrarySeatApplication {
 
         // 关键：即使 CAS 仍有有效 TGT，也必须用 renew=true 强制展示登录表单，
         // 否则 CAS 会直接 302 到 service 并签发旧账号的 ticket，
-        // 输入的新账号密码根本不会提交（抓包里就没有任何 POST /sso/login）。
-        guard var loginComponents = URLComponents(string: "http://sso.cczu.edu.cn/sso/login") else {
-            throw CCZUError.loginFailed("无法构造统一认证登录地址")
-        }
-        loginComponents.queryItems = [
-            URLQueryItem(name: "service", value: CCZUConstants.LibrarySeat.ssoService),
-            URLQueryItem(name: "renew", value: "true")
-        ]
-        guard let loginURL = loginComponents.url else { throw CCZUError.loginFailed("无法构造统一认证登录地址") }
-
-        let (pageData, _) = try await client.get(url: loginURL)
-        guard let html = String(data: pageData, encoding: .utf8) else { throw CCZUError.invalidResponse }
-        let form = hiddenValues(from: html)
-        guard let loginTicket = form["lt"], !loginTicket.isEmpty,
-              let execution = form["execution"], !execution.isEmpty else {
-            throw CCZUError.loginFailed("统一认证页面缺少 lt 或 execution 参数")
-        }
-
-        let fields: [(String, String)] = [
-            ("username", client.account.username),
-            ("password", Data(client.account.password.utf8).base64EncodedString()),
-            ("lt", loginTicket),
-            ("execution", execution),
-            ("_eventId", "submit")
-        ]
-        let (_, response) = try await client.postForm(url: loginURL, fields: fields)
+        // 输入的新账号密码根本不会提交。复用 SSOLogin.ssoLogin 统一认证实现。
+        let (_, response) = try await client.ssoLogin(
+            service: CCZUConstants.LibrarySeat.ssoService,
+            renew: true
+        )
         if let token = tokenFromURL(response.url) { return token }
         if let location = response.value(forHTTPHeaderField: "Location"), let url = URL(string: location), let token = tokenFromURL(url) {
             return token
@@ -395,39 +374,6 @@ public final class LibrarySeatApplication {
         guard let fragment = url?.fragment, let question = fragment.firstIndex(of: "?") else { return nil }
         let query = String(fragment[fragment.index(after: question)...])
         return URLComponents(string: "https://seat.invalid/?\(query)")?.queryItems?.first(where: { $0.name == "token" })?.value
-    }
-
-    private func hiddenValues(from html: String) -> [String: String] {
-        let inputPattern = #"<input\b[^>]*>"#
-        let attributePattern = #"([A-Za-z_:][A-Za-z0-9_:.-]*)\s*=\s*(?:[\"']([^\"']*)[\"']|([^\s>]+))"#
-        guard let inputRegex = try? NSRegularExpression(pattern: inputPattern, options: .caseInsensitive),
-              let attributeRegex = try? NSRegularExpression(pattern: attributePattern, options: .caseInsensitive) else {
-            return [:]
-        }
-
-        var result: [String: String] = [:]
-        let range = NSRange(html.startIndex..<html.endIndex, in: html)
-        for inputMatch in inputRegex.matches(in: html, range: range) {
-            let input = (html as NSString).substring(with: inputMatch.range)
-            let inputRange = NSRange(input.startIndex..<input.endIndex, in: input)
-            var attributes: [String: String] = [:]
-
-            for attributeMatch in attributeRegex.matches(in: input, range: inputRange) {
-                let nsInput = input as NSString
-                let name = nsInput.substring(with: attributeMatch.range(at: 1)).lowercased()
-                let quotedValue = attributeMatch.range(at: 2)
-                let unquotedValue = attributeMatch.range(at: 3)
-                let valueRange = quotedValue.location != NSNotFound ? quotedValue : unquotedValue
-                attributes[name] = valueRange.location == NSNotFound ? "" : nsInput.substring(with: valueRange)
-            }
-
-            guard let name = attributes["name"], !name.isEmpty,
-                  let value = attributes["value"] else { continue }
-            if attributes["type"]?.lowercased() == "hidden" || name == "lt" || name == "execution" || name == "pages" {
-                result[name] = value
-            }
-        }
-        return result
     }
 
     private func seatToken() throws -> String {

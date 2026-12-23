@@ -106,9 +106,9 @@ public struct CalendarParser {
     }
 
     /// 解析周次字符串
-    /// - Parameter weekString: 周次字符串,如 "1-16周"
+    /// - Parameter weekString: 周次字符串,如 "1-16周"、"7-8,"、"单 7-8,11-14"
     /// - Returns: 周次数组
-    private static func parseWeeks(from weekString: String) -> [Int] {
+    public static func parseWeeks(from weekString: String) -> [Int] {
         var weeks: [Int] = []
         // 规范化：去除“周”、中文标点与空白
         var cleaned = weekString.replacingOccurrences(of: "周", with: "")

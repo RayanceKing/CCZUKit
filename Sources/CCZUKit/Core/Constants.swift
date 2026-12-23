@@ -94,14 +94,74 @@ public extension CCZUConstants {
     enum SSO {
         /// SSO 登录页 URL
         public static let loginURL = URL(string: CCZUConstants.rootSSOLogin)!
+        /// WebVPN 入口（外网访问统一认证时 CAS 会引导至此）
+        public static let webvpnURL = URL(string: "https://webvpn.cczu.edu.cn")!
+        /// 一网通办入口服务地址（抓包确认：/pc/toIndex.html 会 302 到 sso/login?service=...）
+        public static let ywtbService = "http://ywtb.cczu.edu.cn/pc/toIndex.html"
+        /// 一网通办 token 在属性存储中的键（SSO 登录后从 casToLogin 跳转地址中提取）
+        public static let ywtbTokenPropertyKey = "YWTBToken"
 
         /// 按服务参数构造 SSO 登录 URL
-        public static func serviceLoginURL(service: String) -> URL {
-            if service.isEmpty {
+        public static func serviceLoginURL(service: String, renew: Bool = false, baseURL: URL = loginURL) -> URL {
+            guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
                 return loginURL
             }
-            return URL(string: "\(CCZUConstants.rootSSOLogin)?service=\(service)")!
+            var items = components.queryItems ?? []
+            if !service.isEmpty {
+                items.removeAll { $0.name == "service" }
+                items.append(URLQueryItem(name: "service", value: service))
+            }
+            if renew {
+                items.removeAll { $0.name == "renew" }
+                items.append(URLQueryItem(name: "renew", value: "true"))
+            }
+            components.queryItems = items.isEmpty ? nil : items
+            return components.url ?? loginURL
         }
+    }
+
+    /// WebVPN 教务管理信息系统（旧版 ASP.NET WebForms）相关常量
+    enum WebVPN {
+        /// WebVPN 网关根地址（外网访问统一认证/教务系统时经此代理）
+        public static let gatewayURL = URL(string: "https://zmvpn.cczu.edu.cn")!
+        /// 教务系统内网域名
+        public static let academicHost = "jxgl.cczu.edu.cn"
+        /// 教务系统在 WebVPN 上的路径前缀（hash 由目标站点决定，抓包确认对 jxgl.cczu.edu.cn 稳定）
+        public static let academicWebVPNPath = "/http/webvpn21c60628fdeb03afee2f4aebb0f093c332533f7384128c8fa6659febd3bdb89b"
+        /// 教务系统 WebVPN 基础地址；如需更换 hash，可在调用处传入自定义 baseURL
+        public static let academicBaseURL = URL(string: "https://zmvpn.cczu.edu.cn\(academicWebVPNPath)")!
+        /// 教务系统内网直连基础地址（校园网环境）
+        public static let academicDirectBaseURL = URL(string: "http://jxgl.cczu.edu.cn")!
+
+        /// 学分制选课课表页面路径（~/web_jxrw/cx_kb_xsgrkb.aspx）
+        public static let classSchedulePath = "/web_jxrw/cx_kb_xsgrkb.aspx"
+        /// AJAX 查询时 WebVPN 追加的查询标记
+        public static let enlinkQuery = "enlink-vpn"
+        /// 教务系统主页路径（课表页的 Referer）
+        public static let academicIndexPath = "/View/indexTablejw.aspx"
+        /// 菜单加载路径
+        public static let menuLoadPath = "/VIEW/indexTablejw.aspx/jiazai?enlink-vpn"
+        /// WebVPN 会话 cookie 注入端点（一网通办使用）
+        public static let getCookiePath = "/webvpn/getcookie"
+        /// __VIEWSTATEGENERATOR 默认值（抓包确认）
+        public static let viewStateGenerator = "A15E92FB"
+        /// ScriptManager 触发查询的固定控件标识
+        public static let asyncPostTrigger = "UpdatePanel3|Btcx"
+
+        // MARK: 一网通办（一卡通数据）
+
+        /// 一网通办在 WebVPN 上的路径前缀（hash 由目标站点 ywtb.cczu.edu.cn 决定）
+        public static let ywtbWebVPNPath = "/http/webvpnb4628df0d7b77a6d0f08dfc00aa8d59c2c964ac696c57b03b13c3b6f0ee2cb8c"
+        /// 一网通办 WebVPN 基础地址
+        public static let ywtbBaseURL = URL(string: "https://zmvpn.cczu.edu.cn\(ywtbWebVPNPath)")!
+        /// 一网通办内网直连基础地址（校园网环境）
+        public static let ywtbDirectBaseURL = URL(string: "http://ywtb.cczu.edu.cn")!
+        /// 一网通办入口页（已登录时 302 链最终落到 `casToLogin.html?token=...`）
+        public static let ywtbIndexPath = "/pc/toIndex.html"
+        /// 一网通办首页（卡片接口的 Referer）
+        public static let ywtbHomePath = "/pc/myHome.html"
+        /// 一卡通余额卡片接口（POST，请求体为空，需 `token` 请求头）
+        public static let ywtbCardBalancePath = "/ydmh/common/post/syykt"
     }
 
     enum Electricity {

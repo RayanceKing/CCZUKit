@@ -70,6 +70,46 @@ public struct CourseGrade: Decodable, Sendable {
         case grade = "cj"
         case gradePoints = "xfjd"
     }
+
+    public init(
+        classId: String,
+        className: String,
+        studentId: String,
+        studentName: String,
+        courseId: String,
+        courseName: String,
+        term: Int,
+        courseType: String,
+        courseTypeName: String,
+        courseHours: Int,
+        courseCredits: Double,
+        teacherName: String,
+        isExamType: Int,
+        examType: String,
+        examGrade: String,
+        ident: Int,
+        grade: Double,
+        gradePoints: Double
+    ) {
+        self.classId = classId
+        self.className = className
+        self.studentId = studentId
+        self.studentName = studentName
+        self.courseId = courseId
+        self.courseName = courseName
+        self.term = term
+        self.courseType = courseType
+        self.courseTypeName = courseTypeName
+        self.courseHours = courseHours
+        self.courseCredits = courseCredits
+        self.teacherName = teacherName
+        self.isExamType = isExamType
+        self.examType = examType
+        self.examGrade = examGrade
+        self.ident = ident
+        self.grade = grade
+        self.gradePoints = gradePoints
+    }
 }
 
 // MARK: - 学生绩点信息
@@ -94,6 +134,28 @@ public struct StudentPoint: Decodable, Sendable {
         case studentBirthday = "csny"
         case studentXid = "xsid"
         case gradePoints = "pjxfjd"
+    }
+
+    public init(
+        classId: String,
+        className: String,
+        studentId: String,
+        studentName: String,
+        studentGender: String,
+        studentStatus: String,
+        studentBirthday: String,
+        studentXid: String,
+        gradePoints: Double
+    ) {
+        self.classId = classId
+        self.className = className
+        self.studentId = studentId
+        self.studentName = studentName
+        self.studentGender = studentGender
+        self.studentStatus = studentStatus
+        self.studentBirthday = studentBirthday
+        self.studentXid = studentXid
+        self.gradePoints = gradePoints
     }
 }
 
@@ -204,6 +266,62 @@ public struct ExamArrangement: Decodable, Sendable {
         endTeacherSlot = try container.decodeIfPresent(Int.self, forKey: .endTeacherSlot)
         classShortName = try container.decode(String.self, forKey: .classShortName).trimmingCharacters(in: .whitespaces)
     }
+
+    public init(
+        id: Int,
+        courseId: String,
+        courseName: String,
+        courseCode: String,
+        classId: String,
+        className: String,
+        studentId: String,
+        studentName: String,
+        examLocation: String?,
+        examTime: String?,
+        examType: String,
+        studyType: String,
+        campus: String,
+        remark: String?,
+        week: Int?,
+        startSlot: Int?,
+        endSlot: Int?,
+        term: String,
+        examDayInfo: String?,
+        isActive: Int,
+        examSeat: Int?,
+        classNumber: String,
+        teacherRoomId: Int,
+        startTeacherSlot: Int?,
+        endTeacherSlot: Int?,
+        classShortName: String
+    ) {
+        self.id = id
+        self.courseId = courseId
+        self.courseName = courseName
+        self.courseCode = courseCode
+        self.classId = classId
+        self.className = className
+        self.studentId = studentId
+        self.studentName = studentName
+        self.examLocation = examLocation
+        self.examTime = examTime
+        self.examType = examType
+        self.studyType = studyType
+        self.campus = campus
+        self.remark = remark
+        self.week = week
+        self.startSlot = startSlot
+        self.endSlot = endSlot
+        self.term = term
+        self.examDayInfo = examDayInfo
+        self.isActive = isActive
+        self.examSeat = examSeat
+        self.classNumber = classNumber
+        self.teacherRoomId = teacherRoomId
+        self.startTeacherSlot = startTeacherSlot
+        self.endTeacherSlot = endTeacherSlot
+        self.classShortName = classShortName
+    }
 }
 
 // MARK: - 学生基本信息
@@ -244,6 +362,44 @@ public struct StudentBasicInfo: Decodable, Sendable {
         case studentStatus = "xjqk"
         case studentNumber = "xh"
         case dormitoryNumber = "shbh"
+    }
+
+    public init(
+        name: String,
+        major: String,
+        genderCode: String,
+        phone: String,
+        birthday: String,
+        className: String,
+        studentId: String,
+        collegeName: String,
+        gender: String,
+        grade: Int,
+        campus: String,
+        majorCode: String,
+        classCode: String,
+        studyLength: String,
+        studentStatus: String,
+        studentNumber: String,
+        dormitoryNumber: String
+    ) {
+        self.name = name
+        self.major = major
+        self.genderCode = genderCode
+        self.phone = phone
+        self.birthday = birthday
+        self.className = className
+        self.studentId = studentId
+        self.collegeName = collegeName
+        self.gender = gender
+        self.grade = grade
+        self.campus = campus
+        self.majorCode = majorCode
+        self.classCode = classCode
+        self.studyLength = studyLength
+        self.studentStatus = studentStatus
+        self.studentNumber = studentNumber
+        self.dormitoryNumber = dormitoryNumber
     }
 }
 
@@ -297,7 +453,7 @@ public struct SubmittedEvaluation: Decodable, Sendable {
     public let teacherName: String             // 教师名称 (jsmc)
     public let courseCode: String              // 课程代码 (kcdm)
     public let courseName: String              // 课程名称 (kcmc)
-    public let overallScore: Int               // 总体评分 (zhdf)
+    public let overallScore: Double            // 总体评分 (zhdf)，接口可能返回小数如 93.5
     public let scores: String                  // 各项评分 (pjjg)
     public let comments: String                // 评价意见 (yjjy)
 
@@ -323,7 +479,14 @@ public struct SubmittedEvaluation: Decodable, Sendable {
         teacherName = try container.decode(String.self, forKey: .teacherName).trimmingCharacters(in: .whitespaces)
         courseCode = try container.decode(String.self, forKey: .courseCode).trimmingCharacters(in: .whitespaces)
         courseName = try container.decode(String.self, forKey: .courseName).trimmingCharacters(in: .whitespaces)
-        overallScore = try container.decode(Int.self, forKey: .overallScore)
+        if let value = try? container.decode(Double.self, forKey: .overallScore) {
+            overallScore = value
+        } else if let text = try? container.decode(String.self, forKey: .overallScore),
+                  let value = Double(text.trimmingCharacters(in: .whitespaces)) {
+            overallScore = value
+        } else {
+            overallScore = 0
+        }
         scores = try container.decode(String.self, forKey: .scores).trimmingCharacters(in: .whitespaces)
         comments = try container.decode(String.self, forKey: .comments).trimmingCharacters(in: .whitespaces)
     }
@@ -334,9 +497,28 @@ public struct SubmittedEvaluation: Decodable, Sendable {
 public struct ElinkLoginInfo: Decodable, Sendable {
     public let userid: String
     public let username: String?
+    /// WebVPN clientInfo 中使用的其他字段（`userId` / `loginKey` / `sid`）
+    public let loginKey: String?
+    public let sid: String?
 
     enum CodingKeys: String, CodingKey {
         case userid
+        case userId
         case username
+        case loginKey
+        case sid
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        username = try container.decodeIfPresent(String.self, forKey: .username)
+        loginKey = try container.decodeIfPresent(String.self, forKey: .loginKey)
+        sid = try container.decodeIfPresent(String.self, forKey: .sid)
+        // 抓包确认 clientInfo 的键为 `userId`，兼容旧字段 `userid`
+        if let value = try container.decodeIfPresent(String.self, forKey: .userId) {
+            userid = value
+        } else {
+            userid = try container.decode(String.self, forKey: .userid)
+        }
     }
 }
