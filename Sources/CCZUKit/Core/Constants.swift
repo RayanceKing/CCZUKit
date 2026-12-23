@@ -188,14 +188,44 @@ public extension CCZUConstants {
     enum CampusCard {
         public static let baseURL = URL(string: "https://yktwx.cczu.edu.cn")!
         public static let oauthBasicAuthorization = "Basic " + Data("mobile_service_platform:mobile_service_platform_secret".utf8).base64EncodedString()
+        /// 登录页（进入 `/plat/shouyeUser` 前的入口，用于建立 WAF/会话 Cookie）
+        public static let platLoginPath = "/plat/login"
+        /// 登录后的 H5 首页路由
+        public static let shouyeUserPath = "/plat/shouyeUser"
         public static let oauthTokenPath = "/berserker-auth/oauth/token"
         public static let numberKeyboardPath = "/berserker-secure/keyboard"
         public static let currentUserPath = "/berserker-base/user"
+        public static let homeSchemeInfoPath = "/berserker-app/appScheme/info"
         public static let queryWaterCardPath = "/berserker-app/ykt/tsm/queryCard"
         public static let feeItemPath = "/charge/feeitem/singleFeeitem"
         public static let feeOptionsPath = "/charge/feeitem/getThirdData"
         public static let electricityQueryType = "IEC"
         public static let accessSource = "h5"
+
+        /// 伪装浏览器 UA（抓包确认可过雷池 WAF：短 UA / curl 等会返回 403）
+        public static let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.4 Mobile/15E148 Safari/604.1"
+        public static let loginReferer = "\(baseURL.absoluteString)\(platLoginPath)?synAccessSource=h5&loginFrom=h5&type=logout"
+        public static let homeReferer = "\(baseURL.absoluteString)\(shouyeUserPath)"
+
+        /// 按抓包构造 yktwx 请求的浏览器请求头（含绕过 WAF 所需的 UA 与 Sec-Fetch 系列）
+        public static func browserHeaders(
+            referer: String = loginReferer,
+            document: Bool = false
+        ) -> [String: String] {
+            [
+                "User-Agent": userAgent,
+                "Accept": document ? "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" : "*/*",
+                "Accept-Language": "zh-CN,zh-Hans;q=0.9",
+                "Sec-Fetch-Site": "same-origin",
+                "Sec-Fetch-Mode": document ? "navigate" : "cors",
+                "Sec-Fetch-Dest": document ? "document" : "empty",
+                "Sec-GPC": "1",
+                "Priority": "u=3, i",
+                "synAccessSource": accessSource,
+                "synjones-agent": accessSource,
+                "Referer": referer
+            ]
+        }
     }
 
     enum LibrarySeat {

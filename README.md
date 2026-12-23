@@ -22,7 +22,7 @@ CCZUKit 是常州大学官方服务的 Swift 客户端库,提供了便捷的 API
 - ✅ **考试安排** - 查询当前和指定学期的考试时间与地点
 - ✅ **教师评价** - 获取可评价课程列表和提交评价
 - ✅ **课程选修** - 支持普通选课和通识类选修课抢课
-- ✅ **电费与水卡查询** - 支持 yktwx 新平台余额、电费、校区/楼栋/房间查询，同时保留旧电费接口
+- ✅ **电费与水卡查询** - 支持 yktwx 新平台 `/plat/shouyeUser` 登录（TLS 1.2 + 伪装浏览器 UA 过雷池 WAF）、余额、电费、校区/楼栋/房间查询，同时保留旧电费接口
 - ✅ **图书馆选座** - 独立 CAS 登录、请求签名、楼栋/房间/楼层/座位布局查询、时段查询、验证码、预约与取消
 - ✅ **类型安全** - 完整的 Swift 类型系统支持
 - ✅ **现代异步** - 基于 Swift Concurrency (async/await)
@@ -330,6 +330,23 @@ let campuses = try await app.getFeeOptions(feeItemID: 429, level: 0)
 Cookie 会话模式由调用方负责提供有效 Cookie；它不会提交账号密码，也不会发送 OAuth Basic Authorization 或 bearer token。
 
 平台通过动态数字键盘编码登录密码。`login(password:)` 会自动按键位模板编码，并在服务端拒绝后按协议回退为“明文+键盘 UUID”；若调用方已经得到编码密码，可直接调用 `login(encodedPassword:)`。也可通过 `passwordEncoder` 覆盖默认编码实现。
+
+#### `/plat/shouyeUser` 登录与雷池 WAF 绕过
+
+`yktwx.cczu.edu.cn` 前置雷池（SafeLine）WAF，返回 403 `Blocked For Attack Detected`。抓包对照验证需要同时满足两项条件：
+
+- **TLS 1.2**：URLSession 默认协商 TLS 1.3，其 ClientHello 指纹会被 WAF 拦截；仅伪装 UA 仍返回 403。`DefaultHTTPClient` 对 `yktwx.cczu.edu.cn` 自动使用上限为 `.TLSv12` 的专用会话（与主会话共用 `cookieStorage`，保证 `sl-session` 自动续传），其他域名不受影响。
+- **完整浏览器请求头**：`CampusCardApplication` 按抓包构造 `CCZUConstants.CampusCard.browserHeaders`：iOS Safari UA、`Accept-Language`、`Sec-Fetch-*`、`Sec-GPC`、`Priority`、`synAccessSource`、`synjones-agent` 与对应 `Referer`，覆盖默认截断 UA。
+
+完整登录链路：
+
+1. `GET /plat/login?synAccessSource=h5&loginFrom=h5&type=logout` —— 建立 WAF / 会话 Cookie（`sl-session`、`SESSION`、`locSession`）
+2. `GET /berserker-secure/keyboard?type=Standard&order=0&synAccessSource=h5` —— 获取动态安全键盘与 `uuid`
+3. `POST /berserker-auth/oauth/token` —— 提交键盘编码密码与 Basic Authorization，获得 `access_token` 与 `TGC`
+4. `GET /berserker-base/user?synAccessSource=h5` —— 携带 `synjones-auth: bearer <token>` 获取用户信息
+5. `GET /plat/shouyeUser` —— 进入登录后的 H5 首页并切换后续 `Referer`
+
+`login(password:)` / `login(encodedPassword:)` 已自动执行上述全部步骤；也可单独调用 `prepareWebSession()`、`openHomePage()`、`getHomeSchemeInfo()`。若仍被 WAF 拦截，会抛出 `CCZUError.loginFailed`（含 WAF 提示）。
 
 ### 图书馆选座
 

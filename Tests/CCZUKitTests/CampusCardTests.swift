@@ -47,8 +47,12 @@ final class CampusCardTests: XCTestCase {
     let keyboard = #"{"code":200,"data":{"uuid":"keyboard-id","numberKeyboard":"9876543210","lowerLetterKeyboard":"zyxwvutsrqponmlkjihgfedcba","upperLetterKeyboard":"ZYXWVUTSRQPONMLKJIHGFEDCBA","numberKeyboardImage":[]}}"#
     var tokenRequestBodies: [[String: String]] = []
     var tokenRequestHeaders: [String: String] = [:]
+    var allRequestHeaders: [[String: String]] = []
     CampusCardMockProtocol.requestHandler = { request in
+      allRequestHeaders.append(Dictionary(uniqueKeysWithValues: (request.allHTTPHeaderFields ?? [:]).map { ($0.key.lowercased(), $0.value) }))
       switch request.url?.path {
+      case "/plat/login", "/plat/shouyeUser":
+        return (200, "<html><body>ok</body></html>")
       case "/berserker-secure/keyboard":
         return (200, keyboard)
       case "/berserker-auth/oauth/token":
@@ -86,6 +90,34 @@ final class CampusCardTests: XCTestCase {
     XCTAssertEqual(tokenRequestBodies.last?["grant_type"], "password")
     XCTAssertEqual(tokenRequestHeaders["authorization"], CCZUConstants.CampusCard.oauthBasicAuthorization)
     XCTAssertEqual(tokenRequestHeaders["synjones-agent"], "h5")
+    XCTAssertEqual(tokenRequestHeaders["user-agent"], CCZUConstants.CampusCard.userAgent)
+    XCTAssertEqual(tokenRequestHeaders["sec-fetch-site"], "same-origin")
+    XCTAssertEqual(tokenRequestHeaders["sec-gpc"], "1")
+    XCTAssertEqual(tokenRequestHeaders["referer"], CCZUConstants.CampusCard.loginReferer)
+    XCTAssertTrue(allRequestHeaders.allSatisfy { $0["user-agent"] == CCZUConstants.CampusCard.userAgent })
+    XCTAssertEqual(allRequestHeaders.count, 6)
+  }
+
+  func testWAFBlockThrowsLoginFailed() async throws {
+    CampusCardMockProtocol.requestHandler = { request in
+      if request.url?.path == "/plat/login" {
+        return (403, "<html><title id=\"slg-title\"></title>Protected By 雷池 WAF</html>")
+      }
+      return (200, "{}")
+    }
+    defer { CampusCardMockProtocol.requestHandler = nil }
+    let client = DefaultHTTPClient(account: .default, configuration: {
+      let config = URLSessionConfiguration.ephemeral
+      config.protocolClasses = [CampusCardMockProtocol.self]
+      return config
+    }())
+    let app = CampusCardApplication(client: client)
+    do {
+      _ = try await app.login(password: "Az9")
+      XCTFail("Expected WAF login failure")
+    } catch CCZUError.loginFailed(let reason) {
+      XCTAssertTrue(reason.contains("WAF"))
+    }
   }
 
     func testDecodesWaterCardBalance() throws {
@@ -200,5 +232,17 @@ final class CampusCardTests: XCTestCase {
         XCTAssertNil(capturedRequest?.value(forHTTPHeaderField: "Cookie"))
         XCTAssertNil(capturedRequest?.value(forHTTPHeaderField: "Authorization"))
         XCTAssertNil(capturedRequest?.value(forHTTPHeaderField: "synjones-auth"))
+    }
+
+    func testYKTWXSessionForcesTLS12AndSharesCookieStorage() {
+        let client = DefaultHTTPClient(username: "u", password: "p")
+        let yktwxURL = CCZUConstants.CampusCard.baseURL
+            .appendingPathComponent(CCZUConstants.CampusCard.shouyeUserPath)
+
+        let yktwxSession = client.session(for: yktwxURL)
+        XCTAssertTrue(yktwxSession.configuration.tlsMaximumSupportedProtocolVersion == .TLSv12)
+        XCTAssertTrue(yktwxSession.configuration.httpCookieStorage === client.cookieStorage)
+        XCTAssertTrue(client.session(for: CCZUConstants.Jwqywx.gradesURL) !== yktwxSession)
+        XCTAssertFalse(client.session(for: CCZUConstants.Jwqywx.gradesURL).configuration.tlsMaximumSupportedProtocolVersion == .TLSv12)
     }
 }

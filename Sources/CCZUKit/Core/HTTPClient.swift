@@ -38,6 +38,10 @@ public final class DefaultHTTPClient: HTTPClient, @unchecked Sendable {
     /// 不能使用 `HTTPCookieStorage.shared`：图书馆选座等独立系统的 CAS 登录会清理 /
     /// 覆盖 `cczu.edu.cn` 下的 TGT/Cookie，导致教务 SSO 会话被其他账号覆盖。
     public let cookieStorage: HTTPCookieStorage
+    /// 雷池 WAF 会拦截 TLS 1.3 客户端指纹（URLSession 默认协商 TLS 1.3），
+    /// 而对 TLS 1.2 + 浏览器 UA 放行。yktwx 专用会话强制上限为 TLS 1.2，
+    /// 并与主会话共用 Cookie 存储，保证 `sl-session` 等 WAF Cookie 自动续传。
+    private let tls12Session: URLSession
 
     public init(account: Account, configuration: URLSessionConfiguration = .default) {
         self.account = account
@@ -64,10 +68,29 @@ public final class DefaultHTTPClient: HTTPClient, @unchecked Sendable {
         self.session = session
         self.cookieStorage = session.configuration.httpCookieStorage ?? HTTPCookieStorage.shared
         self.properties = PropertyStorage()
+
+        let tls12Config = URLSessionConfiguration.ephemeral
+        tls12Config.protocolClasses = resolvedConfiguration.protocolClasses
+        tls12Config.httpAdditionalHeaders = resolvedConfiguration.httpAdditionalHeaders
+        tls12Config.requestCachePolicy = resolvedConfiguration.requestCachePolicy
+        tls12Config.allowsCellularAccess = resolvedConfiguration.allowsCellularAccess
+        tls12Config.timeoutIntervalForRequest = resolvedConfiguration.timeoutIntervalForRequest
+        tls12Config.timeoutIntervalForResource = resolvedConfiguration.timeoutIntervalForResource
+        tls12Config.httpCookieStorage = self.cookieStorage
+        tls12Config.httpCookieAcceptPolicy = .always
+        tls12Config.httpShouldSetCookies = true
+        tls12Config.tlsMaximumSupportedProtocolVersion = .TLSv12
+        self.tls12Session = URLSession(configuration: tls12Config)
     }
 
     public convenience init(username: String, password: String) {
         self.init(account: Account(username: username, password: password))
+    }
+
+    func session(for url: URL) -> URLSession {
+        url.host?.lowercased() == CCZUConstants.CampusCard.baseURL.host?.lowercased()
+            ? tls12Session
+            : session
     }
 
     public func request(
@@ -92,7 +115,7 @@ public final class DefaultHTTPClient: HTTPClient, @unchecked Sendable {
             }
         }
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = try await session(for: url).data(for: request)
             guard let response = response as? HTTPURLResponse else { throw CCZUError.invalidResponse }
             if url.host == CCZUConstants.Jwqywx.loginURL.host {
                 try TeachingResponseValidator.validate(data: data, response: response)

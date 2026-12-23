@@ -15,6 +15,7 @@ public final class CampusCardApplication {
     public let authenticationMode: CampusCardAuthenticationMode
     public private(set) var accessToken: String?
     public private(set) var user: CampusCardUser?
+    private var referer = CCZUConstants.CampusCard.loginReferer
 
     public init(
         client: DefaultHTTPClient,
@@ -28,6 +29,58 @@ public final class CampusCardApplication {
         self.authenticationMode = authenticationMode
     }
 
+    /// 访问 `/plat/login` 建立 WAF 与会话 Cookie（如 `sl-session`、`SESSION`、`locSession`）。
+    /// 必须在拉取安全键盘与提交 OAuth 表单前调用，否则请求会被雷池 WAF 拦截。
+    @discardableResult
+    public func prepareWebSession() async throws -> String {
+        var components = URLComponents(url: CCZUConstants.CampusCard.baseURL.appendingPathComponent(CCZUConstants.CampusCard.platLoginPath), resolvingAgainstBaseURL: false)!
+        components.queryItems = [
+            URLQueryItem(name: "synAccessSource", value: CCZUConstants.CampusCard.accessSource),
+            URLQueryItem(name: "loginFrom", value: CCZUConstants.CampusCard.accessSource),
+            URLQueryItem(name: "type", value: "logout")
+        ]
+        var headers = CCZUConstants.CampusCard.browserHeaders(document: true)
+        headers["Upgrade-Insecure-Requests"] = "1"
+        let (data, response) = try await client.get(url: components.url!, headers: headers)
+        try validateResponse(data: data, response: response)
+        return String(data: data, encoding: .utf8) ?? ""
+    }
+
+    /// 访问登录后的 H5 首页 `/plat/shouyeUser`，确认会话可用并切换后续 Referer。
+    @discardableResult
+    public func openHomePage() async throws -> String {
+        let url = CCZUConstants.CampusCard.baseURL.appendingPathComponent(CCZUConstants.CampusCard.shouyeUserPath)
+        var headers = CCZUConstants.CampusCard.browserHeaders(referer: CCZUConstants.CampusCard.loginReferer, document: true)
+        headers["Upgrade-Insecure-Requests"] = "1"
+        let (data, response) = try await client.get(url: url, headers: headers)
+        try validateResponse(data: data, response: response)
+        referer = CCZUConstants.CampusCard.homeReferer
+        return String(data: data, encoding: .utf8) ?? ""
+    }
+
+    /// 首页应用/组件配置（`/berserker-app/appScheme/info?type=user&serviceType=h5`）
+    public func getHomeSchemeInfo() async throws -> [String: Any] {
+        let url = makeURL(
+            path: CCZUConstants.CampusCard.homeSchemeInfoPath,
+            query: [
+                URLQueryItem(name: "type", value: "user"),
+                URLQueryItem(name: "serviceType", value: CCZUConstants.CampusCard.accessSource),
+                URLQueryItem(name: "synAccessSource", value: CCZUConstants.CampusCard.accessSource)
+            ]
+        )
+        let (data, response) = try await client.get(url: url, headers: bearerHeaders())
+        try validateResponse(data: data, response: response)
+        let result = try decode(CampusCardSchemeResponse.self, from: data)
+        guard result.code == 200, result.success else {
+            throw CCZUError.unknown(result.message ?? "一卡通首页配置查询失败")
+        }
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let payload = object["data"] as? [String: Any] else {
+            throw CCZUError.invalidResponse
+        }
+        return payload
+    }
+
     public func getNumberKeyboard() async throws -> CampusCardKeyboard {
         let url = makeURL(
             path: CCZUConstants.CampusCard.numberKeyboardPath,
@@ -38,7 +91,7 @@ public final class CampusCardApplication {
             ]
         )
         let (data, response) = try await client.get(url: url, headers: baseHeaders())
-        try validateHTTP(response)
+        try validateResponse(data: data, response: response)
         let result = try decode(CampusCardKeyboardResponse.self, from: data)
         guard result.code == 200 else { throw CCZUError.unknown("获取一卡通安全键盘失败") }
         return result.data
@@ -46,6 +99,7 @@ public final class CampusCardApplication {
 
     @discardableResult
     public func login(password: String) async throws -> CampusCardUser {
+        try await prepareWebSession()
         let keyboard = try await getNumberKeyboard()
         let encodedPassword = try passwordEncoder?(password, keyboard) ?? keyboard.encrypt(password: password)
         let fallbackPassword = password + "$1$" + (keyboard.uuid ?? "")
@@ -54,6 +108,7 @@ public final class CampusCardApplication {
 
     @discardableResult
     public func login(encodedPassword: String) async throws -> CampusCardUser {
+        try await prepareWebSession()
         return try await login(encodedPassword: encodedPassword, fallbackPassword: nil)
     }
 
@@ -62,16 +117,18 @@ public final class CampusCardApplication {
         let result = try await requestAccessToken(url: url, password: encodedPassword)
         let tokenResponse: CampusCardTokenResponse
         do {
-            try validateHTTP(result.response)
+            try validateResponse(data: result.data, response: result.response)
             tokenResponse = try decode(CampusCardTokenResponse.self, from: result.data)
         } catch {
             guard let fallbackPassword, result.response.statusCode == 400 else { throw error }
             let fallback = try await requestAccessToken(url: url, password: fallbackPassword)
-            try validateHTTP(fallback.response)
+            try validateResponse(data: fallback.data, response: fallback.response)
             tokenResponse = try decode(CampusCardTokenResponse.self, from: fallback.data)
         }
         accessToken = tokenResponse.accessToken
-        return try await getCurrentUser()
+        let user = try await getCurrentUser()
+        _ = try await openHomePage()
+        return user
     }
 
     private func requestAccessToken(url: URL, password: String) async throws -> (data: Data, response: HTTPURLResponse) {
@@ -94,7 +151,7 @@ public final class CampusCardApplication {
             query: [URLQueryItem(name: "synAccessSource", value: CCZUConstants.CampusCard.accessSource)]
         )
         let (data, response) = try await client.get(url: url, headers: bearerHeaders())
-        try validateHTTP(response)
+        try validateResponse(data: data, response: response)
         let result = try decode(CampusCardUserResponse.self, from: data)
         guard result.code == 200, result.success else {
             throw CCZUError.unknown(result.message ?? "一卡通用户信息查询失败")
@@ -112,7 +169,7 @@ public final class CampusCardApplication {
             ]
         )
         let (data, response) = try await client.get(url: url, headers: chargeHeaders())
-        try validateHTTP(response)
+        try validateResponse(data: data, response: response)
         let result = try decode(CampusFeeItemResponse.self, from: data)
         guard result.code == 200, result.message == "success", let feeItem = result.feeItem else {
             throw CCZUError.unknown(result.message)
@@ -142,7 +199,7 @@ public final class CampusCardApplication {
             headers: chargeHeaders(contentType: "application/x-www-form-urlencoded"),
             body: formEncoded(fields)
         )
-        try validateHTTP(response)
+        try validateResponse(data: data, response: response)
         let result = try decode(CampusFeeOptionsResponse.self, from: data)
         guard result.code == 200, result.message == "success" else {
             throw CCZUError.unknown(result.message)
@@ -169,7 +226,7 @@ public final class CampusCardApplication {
             headers: chargeHeaders(contentType: "application/x-www-form-urlencoded"),
             body: formEncoded(fields)
         )
-        try validateHTTP(response)
+        try validateResponse(data: data, response: response)
         let result = try decode(CampusElectricityResult.self, from: data)
         guard result.code == 200, result.message == "success" else {
             throw CCZUError.unknown(result.message)
@@ -186,7 +243,7 @@ public final class CampusCardApplication {
             ]
         )
         let (data, response) = try await client.get(url: url, headers: bearerHeaders())
-        try validateHTTP(response)
+        try validateResponse(data: data, response: response)
         let result = try decode(CampusCardBalanceResponse.self, from: data)
         guard result.code == 200, result.success else {
             throw CCZUError.unknown(result.message ?? "一卡通查询失败")
@@ -214,13 +271,15 @@ public final class CampusCardApplication {
         enum CodingKeys: String, CodingKey { case message = "msg", code, feeItem = "feeitem" }
     }
 
+    private struct CampusCardSchemeResponse: Decodable {
+        let code: Int
+        let success: Bool
+        let message: String?
+        enum CodingKeys: String, CodingKey { case code, success, message = "msg" }
+    }
+
     private func baseHeaders() -> [String: String] {
-        [
-            "Accept": "application/json, text/plain, */*",
-            "synAccessSource": CCZUConstants.CampusCard.accessSource,
-            "synjones-agent": CCZUConstants.CampusCard.accessSource,
-            "Referer": "\(CCZUConstants.CampusCard.baseURL.absoluteString)/"
-        ]
+        CCZUConstants.CampusCard.browserHeaders(referer: referer)
     }
 
     private func authHeaders() throws -> [String: String] {
@@ -228,6 +287,7 @@ public final class CampusCardApplication {
             throw CCZUError.missingData("登录一卡通需要配置 OAuth Basic Authorization")
         }
         var headers = baseHeaders()
+        headers["Origin"] = CCZUConstants.CampusCard.baseURL.absoluteString
         headers["Authorization"] = basicAuthorization
         headers["Content-Type"] = "application/x-www-form-urlencoded"
         return headers
@@ -276,8 +336,12 @@ public final class CampusCardApplication {
         return Data(encoded.utf8)
     }
 
-    private func validateHTTP(_ response: HTTPURLResponse) throws {
+    private func validateResponse(data: Data, response: HTTPURLResponse) throws {
         guard (200..<300).contains(response.statusCode) else {
+            let html = String(data: data, encoding: .utf8) ?? ""
+            if response.statusCode == 403 && (html.contains("safeline") || html.contains("slg-title")) {
+                throw CCZUError.loginFailed("一卡通请求被雷池 WAF 拦截，请确认使用伪装 UA 且网络环境可访问 yktwx.cczu.edu.cn")
+            }
             throw CCZUError.networkError(NSError(domain: "HTTP", code: response.statusCode))
         }
     }
